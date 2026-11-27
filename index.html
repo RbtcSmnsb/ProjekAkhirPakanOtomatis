@@ -1,0 +1,3037 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AquaFeed IoT — Sistem Kontrol Pakan Ikan Otomatis</title>
+
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Font Awesome 6 Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* ==========================================================================
+       DEEP OCEAN LIQUID GLASS DESIGN SYSTEM & DYNAMIC THEME VARIABLES
+       ========================================================================== */
+    :root {
+      --bg-deep-1: #020813;
+      --bg-deep-2: #06172b;
+      --bg-deep-3: #0a2540;
+      --accent-primary: #06b6d4;    /* Ocean Cyan default */
+      --accent-secondary: #38bdf8;
+      --accent-glow: rgba(6, 182, 212, 0.35);
+      --glass-bg: rgba(10, 28, 50, 0.56);
+      --glass-bg-strong: rgba(8, 22, 42, 0.78);
+      --glass-border: rgba(125, 211, 252, 0.18);
+      --glass-highlight: rgba(255, 255, 255, 0.08);
+    }
+
+    /* Theme 2: Emerald Lagoon */
+    [data-theme="emerald"] {
+      --bg-deep-1: #02110e;
+      --bg-deep-2: #052620;
+      --bg-deep-3: #083b32;
+      --accent-primary: #10b981;
+      --accent-secondary: #34d399;
+      --accent-glow: rgba(16, 185, 129, 0.35);
+      --glass-bg: rgba(7, 36, 31, 0.58);
+      --glass-bg-strong: rgba(5, 28, 24, 0.80);
+      --glass-border: rgba(110, 231, 183, 0.20);
+      --glass-highlight: rgba(255, 255, 255, 0.08);
+    }
+
+    /* Theme 3: Sapphire Deep */
+    [data-theme="sapphire"] {
+      --bg-deep-1: #040717;
+      --bg-deep-2: #0b1336;
+      --bg-deep-3: #132159;
+      --accent-primary: #6366f1;
+      --accent-secondary: #60a5fa;
+      --accent-glow: rgba(99, 102, 241, 0.38);
+      --glass-bg: rgba(14, 23, 62, 0.58);
+      --glass-bg-strong: rgba(10, 17, 48, 0.80);
+      --glass-border: rgba(147, 197, 253, 0.20);
+      --glass-highlight: rgba(255, 255, 255, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 15% 15%, var(--bg-deep-3) 0%, var(--bg-deep-2) 45%, var(--bg-deep-1) 100%);
+      color: #f0f9ff;
+      font-family: 'Inter', sans-serif;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Ambient floating underwater orbs */
+    .ocean-orb {
+      position: fixed;
+      border-radius: 9999px;
+      filter: blur(85px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.45;
+      animation: floatOrb 16s ease-in-out infinite alternate;
+    }
+    .ocean-orb-1 {
+      width: 380px;
+      height: 380px;
+      top: -80px;
+      left: -60px;
+      background: var(--accent-primary);
+    }
+    .ocean-orb-2 {
+      width: 420px;
+      height: 420px;
+      bottom: -100px;
+      right: -80px;
+      background: var(--accent-secondary);
+      animation-delay: -6s;
+    }
+    @keyframes floatOrb {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(35px, 28px) scale(1.1); }
+    }
+
+    /* Liquid Glass Card Surface */
+    .liquid-glass {
+      background: linear-gradient(145deg, var(--glass-bg), rgba(4, 13, 26, 0.68));
+      backdrop-filter: blur(20px) saturate(140%);
+      -webkit-backdrop-filter: blur(20px) saturate(140%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 12px 36px -8px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 0 var(--glass-highlight);
+    }
+
+    .liquid-glass-strong {
+      background: linear-gradient(160deg, var(--glass-bg-strong), rgba(3, 10, 20, 0.88));
+      backdrop-filter: blur(26px) saturate(160%);
+      -webkit-backdrop-filter: blur(26px) saturate(160%);
+      border: 1px solid var(--glass-border);
+      box-shadow:
+        0 20px 50px -12px rgba(0, 0, 0, 0.7),
+        inset 0 1px 0 0 rgba(255, 255, 255, 0.12);
+    }
+
+    .liquid-pill {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(12px);
+    }
+
+    .accent-btn {
+      background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+      color: #021019;
+      font-weight: 700;
+      box-shadow: 0 8px 24px -4px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+    }
+    .accent-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      filter: brightness(1.07);
+      box-shadow: 0 12px 28px -4px var(--accent-glow), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+    }
+    .accent-btn:active:not(:disabled) {
+      transform: translateY(1px) scale(0.985);
+    }
+    .accent-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    .accent-text {
+      color: var(--accent-secondary);
+    }
+    .accent-border {
+      border-color: var(--accent-primary);
+    }
+
+    /* Custom Inputs */
+    .glass-input {
+      background: rgba(2, 10, 22, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      color: #f8fafc;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .glass-input:focus {
+      outline: none;
+      border-color: var(--accent-primary);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    /* Liquid Tank Wave Animations */
+    @keyframes waveSlide {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .tank-wave-front {
+      animation: waveSlide 4.5s linear infinite;
+    }
+    .tank-wave-back {
+      animation: waveSlide 7s linear infinite reverse;
+    }
+
+    /* Falling Pellet & Water Ripple Animations */
+    @keyframes pelletDrop {
+      0% {
+        transform: translateY(0) scale(0.7);
+        opacity: 1;
+      }
+      75% {
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(62px) scale(1);
+        opacity: 0;
+      }
+    }
+    .pellet-particle {
+      animation: pelletDrop 0.65s cubic-bezier(0.4, 0, 0.9, 0.6) forwards;
+    }
+
+    @keyframes waterRipple {
+      0% {
+        rx: 4;
+        ry: 1.5;
+        opacity: 0.95;
+        stroke-width: 2;
+      }
+      100% {
+        rx: 46;
+        ry: 10;
+        opacity: 0;
+        stroke-width: 0.5;
+      }
+    }
+    .ripple-ring {
+      animation: waterRipple 1.1s ease-out forwards;
+    }
+
+    /* Wave Page Transition Curtain */
+    #waveTransitionOverlay {
+      pointer-events: none;
+      transform: translateY(105%);
+      transition: transform 0.55s cubic-bezier(0.65, 0, 0.35, 1);
+    }
+    #waveTransitionOverlay.active {
+      transform: translateY(0%);
+      pointer-events: auto;
+    }
+
+    /* Data Packet Animation for "Cara Kerja" Diagram */
+    @keyframes packetFlowRight {
+      0% { offset-distance: 0%; opacity: 0; }
+      15% { opacity: 1; }
+      85% { opacity: 1; }
+      100% { offset-distance: 100%; opacity: 0; }
+    }
+    .data-packet-dot {
+      offset-rotate: 0deg;
+      animation: packetFlowRight 2.4s linear infinite;
+    }
+    .data-packet-dot-reverse {
+      offset-rotate: 0deg;
+      animation: packetFlowRight 2.4s linear infinite reverse;
+      animation-delay: 1.2s;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(2, 8, 19, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.45);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-cyan-500/30 selection:text-cyan-100">
+
+  <!-- Ambient Background Orbs -->
+  <div class="ocean-orb ocean-orb-1"></div>
+  <div class="ocean-orb ocean-orb-2"></div>
+
+  <!-- Animated Ocean Wave Transition Overlay -->
+  <div id="waveTransitionOverlay" class="fixed inset-0 z-50 flex flex-col justify-end">
+    <svg class="w-full h-28 -mb-1 text-[#061c36]" viewBox="0 0 1440 120" preserveAspectRatio="none">
+      <path fill="currentColor" d="M0,64L60,69.3C120,75,240,85,360,80C480,75,600,53,720,48C840,43,960,53,1080,64C1200,75,1320,85,1380,90.7L1440,96L1440,120L1380,120C1320,120,1200,120,1080,120C960,120,840,120,720,120C600,120,480,120,360,120C240,120,120,120,60,120L0,120Z"></path>
+    </svg>
+    <div class="w-full h-full bg-gradient-to-b from-[#061c36] via-[#041224] to-[#020813] flex items-center justify-center">
+      <div class="text-center">
+        <div class="w-14 h-14 mx-auto mb-3 rounded-2xl liquid-glass flex items-center justify-center text-cyan-300 text-2xl animate-bounce">
+          <i class="fa-solid fa-water"></i>
+        </div>
+        <p id="waveTransitionText" class="text-sm font-medium tracking-wider uppercase text-cyan-200/90">Menyelaraskan Telemetri Kolam...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container (Replaces alert/confirm) -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-96 z-50 flex flex-col gap-2.5 pointer-events-none"></div>
+
+  <!-- ==========================================================================
+       MAIN PERSISTENT HEADER
+       ========================================================================== -->
+  <header class="relative z-20 sticky top-0 border-b border-white/10 bg-[#030c1a]/75 backdrop-blur-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <!-- Brand Logo & Title -->
+      <div class="flex items-center gap-3 cursor-pointer" onclick="navigateWithWave('home', 'Kembali ke Beranda Multi-Kolam...')">
+        <div class="w-11 h-11 rounded-2xl accent-btn flex items-center justify-center text-xl shadow-lg shrink-0">
+          <i class="fa-solid fa-fish-fins"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 id="headerSiteTitle" class="text-base sm:text-lg font-extrabold tracking-tight text-white">AquaFeed IoT</h1>
+            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-cyan-500/15 text-cyan-300 border border-cyan-400/25">v3.2 Smart</span>
+          </div>
+          <p id="headerSiteSubtitle" class="text-xs text-slate-300/80 line-clamp-1">Sistem Kontrol Pakan Ikan Otomatis</p>
+        </div>
+      </div>
+
+      <!-- Navigation Action Buttons -->
+      <div class="flex items-center gap-2 sm:gap-2.5">
+        <button id="btnNavHome" onclick="navigateWithWave('home', 'Membuka Beranda Multi-Kolam...')" class="hidden px-3 py-2 rounded-xl liquid-pill hover:bg-white/10 text-xs sm:text-sm font-medium text-slate-200 transition flex items-center gap-2">
+          <i class="fa-solid fa-house-tsunami text-cyan-300"></i>
+          <span class="hidden md:inline">Kembali ke Beranda</span>
+        </button>
+
+        <button id="btnNavDashboard" onclick="navigateWithWave('dashboard', 'Kembali ke Dashboard Kolam...')" class="hidden px-3 py-2 rounded-xl liquid-pill hover:bg-white/10 text-xs sm:text-sm font-medium text-slate-200 transition flex items-center gap-2">
+          <i class="fa-solid fa-gauge-high text-cyan-300"></i>
+          <span>Dashboard</span>
+        </button>
+
+        <button id="btnNavHowItWorks" onclick="navigateWithWave('how-it-works', 'Memuat Arsitektur Sistem IoT...')" class="px-3.5 py-2 rounded-xl liquid-pill hover:bg-white/10 text-xs sm:text-sm font-medium text-cyan-200 border border-cyan-400/25 transition flex items-center gap-2">
+          <i class="fa-solid fa-microchip text-cyan-300"></i>
+          <span>Cara Kerja</span>
+        </button>
+
+        <button onclick="openAdminModal()" class="px-3.5 py-2 rounded-xl liquid-pill hover:bg-white/10 text-xs sm:text-sm font-medium text-slate-200 transition flex items-center gap-2" title="Pengaturan Admin">
+          <i class="fa-solid fa-sliders text-amber-300"></i>
+          <span class="hidden sm:inline">Pengaturan</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==========================================================================
+       MAIN CONTENT VIEWS
+       ========================================================================== -->
+  <main class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- ========================================================================
+         VIEW 1: BERANDA / MULTI-POND LOGIN
+         ======================================================================== -->
+    <section id="viewHome" class="space-y-8">
+      <!-- Hero Welcome Card -->
+      <div class="liquid-glass rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+        <div class="max-w-3xl relative z-10">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-semibold mb-4">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+            <span>Telemetri Cloud & Kontrol ESP32 Real-Time</span>
+          </div>
+          <h2 id="homeHeroTitle" class="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight mb-3">
+            Kendali Pakan Presisi & Pemantauan Kualitas Air Cerdas
+          </h2>
+          <p id="homeHeroDesc" class="text-sm sm:text-base text-slate-300 leading-relaxed">
+            Pilih unit kolam budidaya di bawah untuk masuk ke panel kendali pakan otomatis berbasis jadwal maupun interval berkala, pantau stok tangki secara real-time, dan optimalkan FCR budidaya ikan Anda.
+          </p>
+        </div>
+      </div>
+
+      <!-- Multi-Pond Grid & Add New Pond -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Existing Ponds List (2 cols on lg) -->
+        <div class="lg:col-span-2 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-water accent-text"></i>
+              <span>Daftar Unit Kolam Terdaftar</span>
+            </h3>
+            <span id="pondCountBadge" class="text-xs font-mono px-2.5 py-1 rounded-full liquid-pill text-slate-300">1 Kolam</span>
+          </div>
+
+          <div id="pondListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- Rendered via JS -->
+          </div>
+        </div>
+
+        <!-- Create New Pond Card -->
+        <div class="liquid-glass rounded-3xl p-6 h-fit">
+          <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-2xl bg-cyan-500/20 border border-cyan-400/30 flex items-center justify-center text-cyan-300">
+              <i class="fa-solid fa-plus"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-bold text-white">Tambah Kolam Baru</h3>
+              <p class="text-xs text-slate-400">Daftarkan unit feeder ESP32 baru</p>
+            </div>
+          </div>
+
+          <form id="createPondForm" onsubmit="handleCreatePond(event)" class="space-y-3.5">
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Nama Kolam</label>
+              <input id="newPondName" type="text" required placeholder="Contoh: Kolam Lele Bioflok B2" class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Kata Sandi Akses Kolam</label>
+              <input id="newPondPass" type="password" required placeholder="Buat kata sandi kolam..." class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Stok Awal (gram)</label>
+                <input id="newPondStock" type="number" min="0" max="10000" value="500" required class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm font-mono" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-300 mb-1">Kapasitas Tangki (g)</label>
+                <input id="newPondCap" type="number" min="100" max="10000" value="1000" required class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm font-mono" />
+              </div>
+            </div>
+            <button type="submit" class="w-full py-3 rounded-xl accent-btn text-sm flex items-center justify-center gap-2 mt-2">
+              <i class="fa-solid fa-circle-plus"></i>
+              <span>Simpan & Buat Kolam</span>
+            </button>
+          </form>
+
+          <div class="mt-5 pt-4 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
+            <span>Ingin reset data demo awal?</span>
+            <button type="button" onclick="resetDemoSystem()" class="text-cyan-300 hover:underline font-medium">Reset Demo</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================================
+         VIEW 2: DASHBOARD KONTROL KOLAM (ACTIVE POND)
+         ======================================================================== -->
+    <section id="viewDashboard" class="hidden space-y-6">
+
+      <!-- TOP STATUS BAR: Pond Info + Real-Time IoT Status + Disconnect Simulation -->
+      <div class="liquid-glass rounded-3xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div class="flex items-start sm:items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-400/30 flex items-center justify-center text-cyan-300 text-xl shrink-0">
+            <i class="fa-solid fa-tower-broadcast"></i>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 id="dashPondName" class="text-lg sm:text-xl font-extrabold text-white">Kolam Nila Utama</h2>
+              <!-- Online / Offline Badge -->
+              <span id="iotStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                <span id="iotStatusDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="iotStatusText">Perangkat Online</span>
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mt-1 text-xs text-slate-300">
+              <span class="flex items-center gap-1.5 font-mono">
+                <i class="fa-solid fa-clock-rotate-left text-cyan-400"></i>
+                <span>Terakhir sinkron: <strong id="lastSyncCounter" class="text-white">0 detik lalu</strong></span>
+              </span>
+              <span class="flex items-center gap-1.5 font-mono">
+                <!-- WiFi Signal Bars -->
+                <span id="wifiBarsContainer" class="inline-flex items-end gap-0.5 h-3.5">
+                  <span class="w-1 h-1.5 rounded-xs bg-emerald-400"></span>
+                  <span class="w-1 h-2 rounded-xs bg-emerald-400"></span>
+                  <span class="w-1 h-2.5 rounded-xs bg-emerald-400"></span>
+                  <span class="w-1 h-3.5 rounded-xs bg-emerald-400"></span>
+                </span>
+                <span id="wifiSignalText" class="text-slate-200">-58 dBm (86%)</span>
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Controls: Simulate Disconnect & Back to Home -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="btnToggleConnection" onclick="toggleDeviceConnection()" class="px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-200 text-xs sm:text-sm font-semibold transition flex items-center gap-2">
+            <i id="iconToggleConnection" class="fa-solid fa-plug-circle-xmark"></i>
+            <span id="textToggleConnection">Simulasi Putus Perangkat</span>
+          </button>
+
+          <button onclick="navigateWithWave('home', 'Keluar dari sesi kolam...')" class="px-4 py-2.5 rounded-xl liquid-pill hover:bg-white/10 text-xs sm:text-sm font-semibold text-slate-200 transition flex items-center gap-2">
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>Kembali ke Beranda</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Offline Warning Banner (Visible only when Offline) -->
+      <div id="offlineAlertBanner" class="hidden rounded-2xl bg-rose-950/80 border border-rose-500/50 p-4 flex items-center gap-3 text-rose-100 shadow-lg">
+        <div class="w-10 h-10 rounded-xl bg-rose-500/20 flex items-center justify-center text-rose-300 text-lg shrink-0">
+          <i class="fa-solid fa-wifi"></i>
+        </div>
+        <div class="text-xs sm:text-sm">
+          <p class="font-bold text-rose-200">Koneksi ESP32 Terputus (Offline)</p>
+          <p class="text-rose-200/80">Perintah pemberian pakan otomatis dan manual ditahan sementara, serta nilai sensor berhenti pada pembacaan terakhir.</p>
+        </div>
+      </div>
+
+      <!-- TIERED STOCK ALERT BANNERS (20% Warning, 10% Critical, 0% Empty + Audio Alarm) -->
+      <div id="stockBanner20" class="hidden rounded-2xl bg-amber-500/15 border border-amber-400/45 p-4 flex flex-wrap items-center justify-between gap-3 text-amber-100">
+        <div class="flex items-center gap-3">
+          <i class="fa-solid fa-triangle-exclamation text-amber-400 text-xl"></i>
+          <div class="text-xs sm:text-sm">
+            <p class="font-bold text-amber-200">Peringatan Dini: Stok Pakan Menipis (&le; 20%)</p>
+            <p class="text-amber-100/80">Sisa pakan berada di bawah batas 20%. Segera jadwalkan pengisian ulang tangki.</p>
+          </div>
+        </div>
+        <button onclick="quickRefillStock(500)" class="px-3.5 py-2 rounded-xl bg-amber-400 text-slate-950 font-bold text-xs hover:bg-amber-300 transition">
+          + Isi Ulang 500g
+        </button>
+      </div>
+
+      <div id="stockBanner10" class="hidden rounded-2xl bg-orange-600/20 border border-orange-400/55 p-4 flex flex-wrap items-center justify-between gap-3 text-orange-100">
+        <div class="flex items-center gap-3">
+          <i class="fa-solid fa-circle-exclamation text-orange-400 text-xl animate-pulse"></i>
+          <div class="text-xs sm:text-sm">
+            <p class="font-bold text-orange-200">Peringatan Kritis: Stok Pakan Hampir Habis (&le; 10%)</p>
+            <p class="text-orange-100/85">Tangki pakan memasuki level kritis! Pemberian pakan berikutnya berisiko tidak terpenuhi.</p>
+          </div>
+        </div>
+        <button onclick="quickRefillStock(500)" class="px-3.5 py-2 rounded-xl bg-orange-400 text-slate-950 font-bold text-xs hover:bg-orange-300 transition">
+          + Isi Ulang 500g
+        </button>
+      </div>
+
+      <div id="stockBanner0" class="hidden rounded-2xl bg-red-600/25 border-2 border-red-500 p-4 flex flex-wrap items-center justify-between gap-3 text-red-100 shadow-xl shadow-red-950/50">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-red-500/30 flex items-center justify-center text-red-200 text-xl animate-bounce shrink-0">
+            <i class="fa-solid fa-bell"></i>
+          </div>
+          <div class="text-xs sm:text-sm">
+            <p class="font-extrabold text-red-200 uppercase tracking-wide">ALARM: Stok Tangki Kosong (0% / 0 Gram)!</p>
+            <p class="text-red-100/90">Motor servo pakan dihentikan otomatis untuk mencegah operasi kosong. Segera isi ulang tangki.</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btnMuteAlarm" onclick="muteStockAlarm()" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-white font-semibold text-xs transition flex items-center gap-1.5">
+            <i class="fa-solid fa-volume-xmark"></i>
+            <span>Matikan Alarm</span>
+          </button>
+          <button onclick="quickRefillStock(500)" class="px-3.5 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-extrabold text-xs transition flex items-center gap-1.5">
+            <i class="fa-solid fa-fill-drip"></i>
+            <span>Isi Ulang Cepat (+500g)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- WATER QUALITY TELEMETRY CARDS (3 Columns) -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <!-- Suhu Air -->
+        <div class="liquid-glass rounded-2xl p-4 sm:p-5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Suhu Air Kolam</p>
+            <div class="flex items-baseline gap-1.5 mt-1">
+              <span id="sensorTempValue" class="text-2xl sm:text-3xl font-extrabold font-mono text-white">28.4</span>
+              <span class="text-sm font-semibold text-cyan-300">&deg;C</span>
+            </div>
+            <span id="sensorTempStatus" class="inline-block mt-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">Optimal (26–30&deg;C)</span>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-cyan-500/15 border border-cyan-400/25 flex items-center justify-center text-cyan-300 text-xl">
+            <i class="fa-solid fa-temperature-half"></i>
+          </div>
+        </div>
+
+        <!-- Kadar pH -->
+        <div class="liquid-glass rounded-2xl p-4 sm:p-5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Kadar pH Air</p>
+            <div class="flex items-baseline gap-1.5 mt-1">
+              <span id="sensorPhValue" class="text-2xl sm:text-3xl font-extrabold font-mono text-white">7.42</span>
+              <span class="text-sm font-semibold text-cyan-300">pH</span>
+            </div>
+            <span id="sensorPhStatus" class="inline-block mt-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">Netral Ideal (6.8–8.2)</span>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-indigo-500/15 border border-indigo-400/25 flex items-center justify-center text-indigo-300 text-xl">
+            <i class="fa-solid fa-flask-vial"></i>
+          </div>
+        </div>
+
+        <!-- Oksigen Terlarut (DO) -->
+        <div class="liquid-glass rounded-2xl p-4 sm:p-5 flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Oksigen Terlarut (DO)</p>
+            <div class="flex items-baseline gap-1.5 mt-1">
+              <span id="sensorDoValue" class="text-2xl sm:text-3xl font-extrabold font-mono text-white">6.85</span>
+              <span class="text-sm font-semibold text-cyan-300">mg/L</span>
+            </div>
+            <span id="sensorDoStatus" class="inline-block mt-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">Aerasi Sehat (&gt; 5.5)</span>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/25 flex items-center justify-center text-emerald-300 text-xl">
+            <i class="fa-solid fa-wind"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- CORE CONTROL GRID: Left = Liquid Glass Tank, Right = Auto & Manual Feeding Modes -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+        <!-- LEFT COLUMN (5 cols): LIQUID GLASS SILO TANK VISUALIZATION -->
+        <div class="lg:col-span-5 liquid-glass rounded-3xl p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                  <i class="fa-solid fa-database accent-text"></i>
+                  <span>Tangki Pakan Liquid Glass</span>
+                </h3>
+                <p class="text-xs text-slate-400">Sensor Ultrasonik HC-SR04 Real-Time</p>
+              </div>
+              <span id="tankPercentBadge" class="px-3 py-1 rounded-full font-mono text-sm font-extrabold bg-cyan-500/20 text-cyan-200 border border-cyan-400/30">50%</span>
+            </div>
+
+            <!-- Interactive Cylindrical Tank + Valve + Falling Pellets + Pond Ripples SVG -->
+            <div class="relative mx-auto w-full max-w-[270px] my-2 select-none">
+              <svg viewBox="0 0 260 360" class="w-full h-auto drop-shadow-[0_18px_32px_rgba(0,0,0,0.65)]">
+                <defs>
+                  <!-- Glass Body Gradient -->
+                  <linearGradient id="glassBodyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="rgba(255,255,255,0.22)" />
+                    <stop offset="25%" stop-color="rgba(255,255,255,0.05)" />
+                    <stop offset="75%" stop-color="rgba(255,255,255,0.04)" />
+                    <stop offset="100%" stop-color="rgba(255,255,255,0.18)" />
+                  </linearGradient>
+
+                  <!-- Pellet Liquid Fill Gradient -->
+                  <linearGradient id="pelletFillGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stop-color="#f59e0b" />
+                    <stop offset="45%" stop-color="#d97706" />
+                    <stop offset="100%" stop-color="#78350f" />
+                  </linearGradient>
+
+                  <!-- Clip path inside cylinder -->
+                  <clipPath id="tankCylinderClip">
+                    <rect x="52" y="42" width="156" height="196" rx="18" />
+                  </clipPath>
+                </defs>
+
+                <!-- Top Cap / Lid -->
+                <ellipse cx="130" cy="42" rx="78" ry="12" fill="rgba(148, 163, 184, 0.25)" stroke="rgba(186, 230, 253, 0.45)" stroke-width="1.5" />
+                <rect x="112" y="26" width="36" height="12" rx="6" fill="rgba(56, 189, 248, 0.25)" stroke="rgba(125, 211, 252, 0.4)" stroke-width="1.2" />
+
+                <!-- Cylinder Inner Background -->
+                <rect x="52" y="42" width="156" height="196" rx="18" fill="rgba(4, 15, 30, 0.72)" />
+
+                <!-- Dynamic Pellet Fill Group (Clipped to Cylinder) -->
+                <g clip-path="url(#tankCylinderClip)">
+                  <!-- Base Fill Rectangle: y ranges from 238 (0%) to 42 (100%), height up to 196 -->
+                  <rect id="tankFillRect" x="52" y="140" width="156" height="98" fill="url(#pelletFillGrad)" style="transition: y 0.65s cubic-bezier(0.34, 1.56, 0.64, 1), height 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);" />
+
+                  <!-- Subtle Granule Texture Dots inside Fill -->
+                  <g id="tankGranulesGroup" opacity="0.32" fill="#fef3c7">
+                    <circle cx="75" cy="180" r="2.2" /><circle cx="95" cy="205" r="2.5" /><circle cx="122" cy="192" r="2" />
+                    <circle cx="152" cy="212" r="2.4" /><circle cx="178" cy="188" r="2.1" /><circle cx="88" cy="222" r="2" />
+                    <circle cx="138" cy="224" r="2.5" /><circle cx="168" cy="218" r="2" /><circle cx="110" cy="172" r="2.1" />
+                  </g>
+
+                  <!-- Top Surface Highlight of Pellets -->
+                  <ellipse id="tankSurfaceEllipse" cx="130" cy="140" rx="78" ry="8" fill="#fbbf24" opacity="0.65" style="transition: cy 0.65s cubic-bezier(0.34, 1.56, 0.64, 1);" />
+                </g>
+
+                <!-- Threshold Marker Line: 20% (y = 238 - 0.20 * 196 = 198.8) -->
+                <line x1="54" y1="198.8" x2="206" y2="198.8" stroke="#fbbf24" stroke-width="1.3" stroke-dasharray="4 3" opacity="0.85" />
+                <text x="212" y="202" fill="#fcd34d" font-size="10" font-family="JetBrains Mono" font-weight="700">20%</text>
+
+                <!-- Threshold Marker Line: 10% (y = 238 - 0.10 * 196 = 218.4) -->
+                <line x1="54" y1="218.4" x2="206" y2="218.4" stroke="#f97316" stroke-width="1.5" stroke-dasharray="3 2" opacity="0.95" />
+                <text x="212" y="222" fill="#fb923c" font-size="10" font-family="JetBrains Mono" font-weight="700">10%</text>
+
+                <!-- Liquid Glass Cylinder Outer Shell & Specular Reflection -->
+                <rect x="52" y="42" width="156" height="196" rx="18" fill="url(#glassBodyGrad)" stroke="rgba(186, 230, 253, 0.45)" stroke-width="1.8" />
+                <rect x="62" y="54" width="10" height="170" rx="5" fill="rgba(255, 255, 255, 0.14)" />
+
+                <!-- Bottom Funnel & Servo Valve Nozzle -->
+                <path d="M92,238 L168,238 L148,262 L112,262 Z" fill="rgba(30, 41, 59, 0.9)" stroke="rgba(148, 163, 184, 0.5)" stroke-width="1.5" />
+                <!-- Servo Gate Visual (Rotates/Slides when Dispensing) -->
+                <rect id="servoGateBar" x="110" y="262" width="40" height="7" rx="3" fill="#38bdf8" style="transition: transform 0.25s ease;" />
+
+                <!-- Falling Pellets Layer (Populated dynamically on dispense) -->
+                <g id="fallingPelletsLayer"></g>
+
+                <!-- Pond Water Surface Below Nozzle -->
+                <ellipse cx="130" cy="332" rx="95" ry="16" fill="rgba(6, 182, 212, 0.18)" stroke="rgba(56, 189, 248, 0.45)" stroke-width="1.2" />
+                <ellipse cx="130" cy="332" rx="62" ry="9" fill="rgba(6, 182, 212, 0.14)" />
+
+                <!-- Water Ripple Layer (Populated dynamically on dispense) -->
+                <g id="waterRipplesLayer"></g>
+              </svg>
+            </div>
+          </div>
+
+          <!-- Stock Readout & Quick Refill Controls -->
+          <div class="space-y-3 pt-2 border-t border-white/10">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-xs text-slate-400">Sisa Stok Pakan</p>
+                <p class="text-xl font-extrabold font-mono text-white">
+                  <span id="tankGramsDisplay">500</span> <span class="text-xs font-normal text-slate-400">/ <span id="tankCapDisplay">1000</span> gram</span>
+                </p>
+              </div>
+              <div class="text-right">
+                <p class="text-xs text-slate-400">Status Tangki</p>
+                <p id="tankConditionLabel" class="text-xs font-bold text-emerald-300">Aman &amp; Terisi</p>
+              </div>
+            </div>
+
+            <!-- Quick Refill Buttons -->
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="quickRefillStock(250)" class="py-2 px-2.5 rounded-xl liquid-pill hover:bg-white/10 text-xs font-semibold text-cyan-200 transition">
+                +250g
+              </button>
+              <button type="button" onclick="quickRefillStock(500)" class="py-2 px-2.5 rounded-xl liquid-pill hover:bg-white/10 text-xs font-semibold text-cyan-200 transition">
+                +500g
+              </button>
+              <button type="button" onclick="refillTankFull()" class="py-2 px-2.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/35 text-xs font-bold text-cyan-100 transition">
+                Penuh 100%
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN (7 cols): SYNCHRONIZED AUTO & MANUAL FEEDING CONTROL PANEL -->
+        <div class="lg:col-span-7 liquid-glass rounded-3xl p-6 flex flex-col justify-between">
+          <div>
+            <!-- Primary Mode Switcher Header -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-white/10">
+              <div>
+                <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                  <i class="fa-solid fa-sliders accent-text"></i>
+                  <span>Kontrol Pemberian Pakan IoT</span>
+                </h3>
+                <p class="text-xs text-slate-400">Pilih mode operasi otomatis terjadwal atau kendali manual langsung</p>
+              </div>
+
+              <!-- Mode Segmented Control -->
+              <div class="inline-flex p-1 rounded-2xl bg-slate-950/70 border border-white/10 self-start sm:self-auto">
+                <button id="tabMainAuto" onclick="setOperatingMode('auto')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 accent-btn">
+                  <i class="fa-solid fa-robot"></i>
+                  <span>Mode Otomatis</span>
+                </button>
+                <button id="tabMainManual" onclick="setOperatingMode('manual')" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition flex items-center gap-2">
+                  <i class="fa-solid fa-hand-pointer"></i>
+                  <span>Mode Manual IoT</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- ================================================================
+                 PANEL A: MODE OTOMATIS (2 Sub-Tabs: Jadwal Jam & Interval Berkala)
+                 ================================================================ -->
+            <div id="panelModeAuto" class="pt-5 space-y-5">
+              <!-- Sub-tab Selector -->
+              <div class="grid grid-cols-2 gap-2.5 p-1.5 rounded-2xl bg-slate-950/55 border border-white/10">
+                <button id="subTabSchedule" onclick="setAutoSubMode('schedule')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-cyan-500/20 text-cyan-200 border border-cyan-400/35 transition flex items-center justify-center gap-2">
+                  <i class="fa-regular fa-clock"></i>
+                  <span>Jadwal Berbasis Jam</span>
+                </button>
+                <button id="subTabInterval" onclick="setAutoSubMode('interval')" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition flex items-center justify-center gap-2">
+                  <i class="fa-solid fa-stopwatch"></i>
+                  <span>Interval Berkala</span>
+                </button>
+              </div>
+
+              <!-- SUB-PANEL A1: JADWAL BERBASIS JAM -->
+              <div id="subPanelSchedule" class="space-y-4">
+                <!-- Next Schedule Countdown Banner -->
+                <div class="rounded-2xl bg-cyan-950/45 border border-cyan-400/25 p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-cyan-500/20 flex items-center justify-center text-cyan-300 text-lg">
+                      <i class="fa-solid fa-hourglass-half"></i>
+                    </div>
+                    <div>
+                      <p class="text-xs text-slate-300">Jadwal Pakan Berikutnya</p>
+                      <p id="nextScheduleLabel" class="text-sm font-bold text-white">07:00 WIB (15g)</p>
+                    </div>
+                  </div>
+                  <div class="text-right">
+                    <p class="text-[11px] uppercase tracking-wider text-cyan-300/80">Hitung Mundur</p>
+                    <p id="nextScheduleCountdown" class="text-xl sm:text-2xl font-extrabold font-mono text-cyan-300">--:--:--</p>
+                  </div>
+                </div>
+
+                <!-- Add New Schedule Form -->
+                <form onsubmit="handleAddSchedule(event)" class="grid grid-cols-12 gap-2.5 items-end bg-white/[0.03] p-3.5 rounded-2xl border border-white/10">
+                  <div class="col-span-5 sm:col-span-4">
+                    <label class="block text-[11px] font-medium text-slate-300 mb-1">Jam Pakan</label>
+                    <input id="inputNewSchedTime" type="time" value="15:30" required class="w-full px-3 py-2 rounded-xl glass-input text-sm font-mono" />
+                  </div>
+                  <div class="col-span-4 sm:col-span-4">
+                    <label class="block text-[11px] font-medium text-slate-300 mb-1">Dosis (gram)</label>
+                    <input id="inputNewSchedDose" type="number" min="1" max="2000" value="15" required class="w-full px-3 py-2 rounded-xl glass-input text-sm font-mono" />
+                  </div>
+                  <div class="col-span-3 sm:col-span-4">
+                    <button type="submit" class="w-full py-2.5 px-3 rounded-xl accent-btn text-xs sm:text-sm flex items-center justify-center gap-1.5">
+                      <i class="fa-solid fa-plus"></i>
+                      <span>Tambah</span>
+                    </button>
+                  </div>
+                </form>
+
+                <!-- Active Schedule List -->
+                <div id="scheduleListContainer" class="space-y-2.5 max-h-[260px] overflow-y-auto pr-1">
+                  <!-- Rendered via JS -->
+                </div>
+              </div>
+
+              <!-- SUB-PANEL A2: INTERVAL BERKALA -->
+              <div id="subPanelInterval" class="hidden space-y-4">
+                <!-- Interval Configuration Form -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white/[0.03] p-4 rounded-2xl border border-white/10">
+                  <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Jeda Waktu</label>
+                    <input id="inputIntervalVal" type="number" min="1" max="1440" value="4" oninput="updateIntervalConfigFromInputs()" class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm font-mono" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Satuan Waktu</label>
+                    <select id="selectIntervalUnit" onchange="updateIntervalConfigFromInputs()" class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm">
+                      <option value="hours">Jam</option>
+                      <option value="minutes">Menit</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Dosis per Siklus (gram)</label>
+                    <input id="inputIntervalDose" type="number" min="1" max="2000" value="10" oninput="updateIntervalConfigFromInputs()" class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm font-mono" />
+                  </div>
+                </div>
+
+                <!-- Coverage & Endurance Summary Card -->
+                <div class="grid grid-cols-3 gap-3">
+                  <div class="rounded-2xl bg-slate-950/50 border border-white/10 p-3 text-center">
+                    <p class="text-[11px] text-slate-400">Frekuensi / Hari</p>
+                    <p id="intervalFreqPerDay" class="text-base sm:text-lg font-extrabold font-mono text-cyan-300 mt-0.5">6x</p>
+                  </div>
+                  <div class="rounded-2xl bg-slate-950/50 border border-white/10 p-3 text-center">
+                    <p class="text-[11px] text-slate-400">Total Pakan / Hari</p>
+                    <p id="intervalDailyGrams" class="text-base sm:text-lg font-extrabold font-mono text-white mt-0.5">60g</p>
+                  </div>
+                  <div class="rounded-2xl bg-slate-950/50 border border-white/10 p-3 text-center">
+                    <p class="text-[11px] text-slate-400">Daya Tahan Stok</p>
+                    <p id="intervalStockDays" class="text-base sm:text-lg font-extrabold font-mono text-emerald-300 mt-0.5">8.3 Hari</p>
+                  </div>
+                </div>
+
+                <!-- Countdown + Simulation Speed + Test 1 Cycle -->
+                <div class="rounded-2xl bg-cyan-950/45 border border-cyan-400/25 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <p class="text-xs text-slate-300">Siklus Interval Berikutnya</p>
+                    <p id="intervalCountdownDisplay" class="text-2xl sm:text-3xl font-extrabold font-mono text-cyan-300 mt-0.5">04:00:00</p>
+                    <div class="flex items-center gap-1.5 mt-2">
+                      <span class="text-[11px] text-slate-400 mr-1">Kecepatan Simulasi:</span>
+                      <button type="button" onclick="setSimSpeed(1)" data-speed="1" class="sim-speed-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-cyan-500/30 text-cyan-200 border border-cyan-400/40">1x</button>
+                      <button type="button" onclick="setSimSpeed(10)" data-speed="10" class="sim-speed-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold liquid-pill text-slate-300">10x</button>
+                      <button type="button" onclick="setSimSpeed(60)" data-speed="60" class="sim-speed-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold liquid-pill text-slate-300">60x</button>
+                    </div>
+                  </div>
+
+                  <button type="button" onclick="triggerIntervalTestCycle()" class="px-4 py-3 rounded-xl accent-btn text-xs sm:text-sm flex items-center justify-center gap-2 shrink-0">
+                    <i class="fa-solid fa-play"></i>
+                    <span>Tes 1 Siklus</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ================================================================
+                 PANEL B: MODE MANUAL IOT
+                 ================================================================ -->
+            <div id="panelModeManual" class="hidden pt-5 space-y-5">
+              <div class="rounded-2xl bg-white/[0.03] border border-white/10 p-5 space-y-4">
+                <div class="flex items-center justify-between">
+                  <div>
+                    <h4 class="text-sm sm:text-base font-bold text-white">Pilih Dosis Pakan Manual</h4>
+                    <p class="text-xs text-slate-400">Setiap penekanan tombol akan membuka katup servo sesuai gram terpilih</p>
+                  </div>
+                  <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-300 border border-cyan-400/25">Servo MG996R</span>
+                </div>
+
+                <!-- Preset Dose Pills -->
+                <div class="grid grid-cols-4 gap-2.5">
+                  <button type="button" onclick="selectManualPreset(1)" data-preset="1" class="manual-preset-btn py-2.5 rounded-xl liquid-pill hover:bg-white/10 font-mono text-sm font-bold text-slate-200 transition">1g</button>
+                  <button type="button" onclick="selectManualPreset(5)" data-preset="5" class="manual-preset-btn py-2.5 rounded-xl liquid-pill hover:bg-white/10 font-mono text-sm font-bold text-slate-200 transition">5g</button>
+                  <button type="button" onclick="selectManualPreset(10)" data-preset="10" class="manual-preset-btn py-2.5 rounded-xl bg-cyan-500/25 border border-cyan-400/50 font-mono text-sm font-extrabold text-cyan-200 transition">10g</button>
+                  <button type="button" onclick="selectManualPreset(25)" data-preset="25" class="manual-preset-btn py-2.5 rounded-xl liquid-pill hover:bg-white/10 font-mono text-sm font-bold text-slate-200 transition">25g</button>
+                </div>
+
+                <!-- Custom Gram Input -->
+                <div>
+                  <label class="block text-xs font-medium text-slate-300 mb-1.5">Atau Masukkan Dosis Custom (gram)</label>
+                  <div class="relative">
+                    <input id="inputManualCustomDose" type="number" min="1" max="2000" value="10" oninput="handleManualDoseInput(this.value)" class="w-full px-4 py-3 rounded-xl glass-input text-base font-mono font-bold pr-16" />
+                    <span class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-mono text-slate-400">gram</span>
+                  </div>
+                </div>
+
+                <!-- Large Action Button -->
+                <button id="btnManualFeedNow" type="button" onclick="triggerManualFeed()" class="w-full py-4 px-6 rounded-2xl accent-btn text-base sm:text-lg flex items-center justify-center gap-3 shadow-xl">
+                  <i class="fa-solid fa-bowl-rice text-xl"></i>
+                  <span>Beri Pakan Sekarang (<span id="btnManualDoseLabel">10</span>g)</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Footer Note Inside Control Card -->
+          <div class="mt-5 pt-3.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+            <span class="flex items-center gap-1.5">
+              <i class="fa-solid fa-shield-halved text-emerald-400"></i>
+              <span>Proteksi anti-kosong aktif otomatis saat stok 0g</span>
+            </span>
+            <span id="activeModeSummaryBadge" class="font-mono text-cyan-300">Aktif: Otomatis (Jadwal Jam)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           AQUACULTURE FEED CALCULATOR (KALKULATOR PAKAN PERIKANAN)
+           ====================================================================== -->
+      <div class="liquid-glass rounded-3xl p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <i class="fa-solid fa-calculator accent-text"></i>
+              <span>Kalkulator Kebutuhan Pakan Perikanan (Biomassa &amp; FR)</span>
+            </h3>
+            <p class="text-xs text-slate-400">Hitung total biomassa ikan dan dosis pakan harian ideal berdasarkan Feeding Rate (%)</p>
+          </div>
+          <button type="button" onclick="applyCalculatorToAutoDose()" class="px-4 py-2.5 rounded-xl accent-btn text-xs sm:text-sm flex items-center justify-center gap-2 self-start sm:self-auto">
+            <i class="fa-solid fa-wand-magic-sparkles"></i>
+            <span>Terapkan ke Dosis Otomatis</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+          <!-- Inputs (7 cols) -->
+          <div class="md:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Jumlah Ikan (ekor)</label>
+              <input id="calcFishCount" type="number" min="1" max="1000000" value="250" oninput="recalculateFeedBiomass()" class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm font-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">Bobot Rata-rata (g)</label>
+              <input id="calcAvgWeight" type="number" min="1" max="50000" value="80" oninput="recalculateFeedBiomass()" class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm font-mono" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-300 mb-1">% Pakan Harian (FR)</label>
+              <input id="calcFeedRate" type="number" step="0.1" min="0.1" max="30" value="3.0" oninput="recalculateFeedBiomass()" class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm font-mono" />
+            </div>
+          </div>
+
+          <!-- Outputs (5 cols) -->
+          <div class="md:col-span-5 grid grid-cols-2 gap-3">
+            <div class="rounded-2xl bg-slate-950/60 border border-white/10 p-3.5">
+              <p class="text-[11px] text-slate-400">Total Biomassa Ikan</p>
+              <p class="text-lg sm:text-xl font-extrabold font-mono text-white mt-0.5">
+                <span id="calcResultBiomass">20.00</span> <span class="text-xs font-normal text-cyan-300">kg</span>
+              </p>
+            </div>
+            <div class="rounded-2xl bg-cyan-950/50 border border-cyan-400/30 p-3.5">
+              <p class="text-[11px] text-cyan-200/80">Kebutuhan Pakan / Hari</p>
+              <p class="text-lg sm:text-xl font-extrabold font-mono text-cyan-300 mt-0.5">
+                <span id="calcResultDailyFeed">600</span> <span class="text-xs font-normal text-cyan-200">g/hari</span>
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======================================================================
+           CONSUMPTION CHARTS (DAILY 7D & WEEKLY 4W) + FULL TIMESTAMP FEEDING LOG
+           ====================================================================== -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Chart Card (6 cols) -->
+        <div class="lg:col-span-6 liquid-glass rounded-3xl p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+              <div>
+                <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                  <i class="fa-solid fa-chart-column accent-text"></i>
+                  <span>Grafik Konsumsi Pakan</span>
+                </h3>
+                <p id="chartSubtitleText" class="text-xs text-slate-400">Total gram pakan diberikan per hari (7 hari terakhir)</p>
+              </div>
+
+              <!-- Daily / Weekly Switcher -->
+              <div class="inline-flex p-1 rounded-xl bg-slate-950/65 border border-white/10">
+                <button id="btnChartDaily" onclick="setChartMode('daily')" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500/25 text-cyan-200 border border-cyan-400/35 transition">
+                  Harian (7 Hari)
+                </button>
+                <button id="btnChartWeekly" onclick="setChartMode('weekly')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition">
+                  Mingguan (4 Minggu)
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive Bar Chart Area -->
+            <div id="consumptionChartBars" class="h-56 pt-6 pb-2 px-2 rounded-2xl bg-slate-950/45 border border-white/5 flex items-end justify-between gap-2 sm:gap-3">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
+            <span>Total Periode Ini:</span>
+            <span id="chartPeriodTotal" class="font-mono font-bold text-cyan-300 text-sm">0 gram</span>
+          </div>
+        </div>
+
+        <!-- Detailed Timestamp History Log Card (6 cols) -->
+        <div class="lg:col-span-6 liquid-glass rounded-3xl p-6 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-4">
+              <div>
+                <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                  <i class="fa-solid fa-clock-rotate-left accent-text"></i>
+                  <span>Log Riwayat Pemberian Pakan</span>
+                </h3>
+                <p class="text-xs text-slate-400">Catatan waktu lengkap (Tanggal, Bulan, Tahun &amp; Jam WIB)</p>
+              </div>
+              <button type="button" onclick="clearPondHistoryLog()" class="px-3 py-1.5 rounded-xl liquid-pill hover:bg-rose-500/20 text-xs text-slate-300 hover:text-rose-200 transition">
+                Bersihkan Log
+              </button>
+            </div>
+
+            <div id="feedingHistoryList" class="space-y-2.5 max-h-[270px] overflow-y-auto pr-1">
+              <!-- Rendered via JS -->
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
+            <span>Menampilkan riwayat terbaru</span>
+            <span id="historyCountLabel" class="font-mono text-slate-300">0 catatan</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ========================================================================
+         VIEW 3: HALAMAN "CARA KERJA" (INTERACTIVE IoT ARCHITECTURE & SPECS)
+         ======================================================================== -->
+    <section id="viewHowItWorks" class="hidden space-y-8">
+      <!-- Header Banner -->
+      <div class="liquid-glass rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 text-xs font-semibold mb-3">
+            <i class="fa-solid fa-diagram-project"></i>
+            <span>Arsitektur Edge-to-Cloud IoT</span>
+          </span>
+          <h2 class="text-2xl sm:text-3xl font-extrabold text-white">Cara Kerja Sistem AquaFeed IoT</h2>
+          <p class="text-sm text-slate-300 mt-1.5 max-w-2xl">
+            Pelajari bagaimana mikrokontroler ESP32 di tepi kolam berkomunikasi secara dua arah dengan Cloud Server dan Web Dashboard untuk menjamin ketepatan waktu pemberian pakan dan pemantauan air.
+          </p>
+        </div>
+
+        <button onclick="navigateWithWave(state.activePondId ? 'dashboard' : 'home', 'Kembali ke Panel Utama...')" class="px-4 py-3 rounded-xl accent-btn text-xs sm:text-sm flex items-center gap-2 self-start md:self-auto shrink-0">
+          <i class="fa-solid fa-arrow-left"></i>
+          <span>Kembali ke Aplikasi</span>
+        </button>
+      </div>
+
+      <!-- Interactive Data Flow Diagram (ESP32 -> Cloud Server -> Web Dashboard) -->
+      <div class="liquid-glass rounded-3xl p-6 sm:p-8">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
+          <h3 class="text-lg font-bold text-white">Diagram Alur Komunikasi Paket Data Real-Time</h3>
+          <span class="text-xs text-cyan-300 bg-cyan-500/10 border border-cyan-400/25 px-3 py-1 rounded-full">Klik komponen untuk inspeksi protokol</span>
+        </div>
+
+        <!-- 3-Node Interactive Flow -->
+        <div class="grid grid-cols-1 lg:grid-cols-11 gap-4 items-center">
+          <!-- Node 1: ESP32 Hardware -->
+          <div onclick="selectArchitectureNode('esp32')" id="archNodeEsp32" class="lg:col-span-3 cursor-pointer rounded-2xl p-5 bg-cyan-950/50 border-2 border-cyan-400 transition hover:scale-[1.01]">
+            <div class="flex items-center justify-between mb-3">
+              <div class="w-12 h-12 rounded-2xl bg-cyan-500/20 flex items-center justify-center text-cyan-300 text-2xl">
+                <i class="fa-solid fa-microchip"></i>
+              </div>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300">EDGE NODE</span>
+            </div>
+            <h4 class="text-base font-bold text-white">1. ESP32 Controller</h4>
+            <p class="text-xs text-slate-300 mt-1">Membaca sensor ultrasonik, suhu, pH, DO, dan menggerakkan servo katup pakan.</p>
+          </div>
+
+          <!-- Animated Connector 1 -->
+          <div class="lg:col-span-1 flex flex-col items-center justify-center py-2">
+            <svg class="w-24 h-10 lg:w-full lg:h-12" viewBox="0 0 120 40">
+              <path id="flowPath1" d="M 10 20 L 110 20" stroke="rgba(56, 189, 248, 0.35)" stroke-width="3" stroke-dasharray="6 4" fill="none" />
+              <circle r="5" fill="#38bdf8" class="data-packet-dot" style="offset-path: path('M 10 20 L 110 20');" />
+              <circle r="4" fill="#34d399" class="data-packet-dot-reverse" style="offset-path: path('M 10 20 L 110 20');" />
+            </svg>
+            <span class="text-[10px] font-mono text-cyan-300">MQTT / TLS</span>
+          </div>
+
+          <!-- Node 2: Cloud IoT Server -->
+          <div onclick="selectArchitectureNode('cloud')" id="archNodeCloud" class="lg:col-span-3 cursor-pointer rounded-2xl p-5 liquid-pill border border-white/15 hover:border-cyan-400/50 transition hover:scale-[1.01]">
+            <div class="flex items-center justify-between mb-3">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-500/20 flex items-center justify-center text-indigo-300 text-2xl">
+                <i class="fa-solid fa-cloud-arrow-up"></i>
+              </div>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300">BROKER &amp; DB</span>
+            </div>
+            <h4 class="text-base font-bold text-white">2. Cloud IoT Server</h4>
+            <p class="text-xs text-slate-300 mt-1">Menyimpan jadwal pakan, mencatat log riwayat, serta meneruskan perintah real-time.</p>
+          </div>
+
+          <!-- Animated Connector 2 -->
+          <div class="lg:col-span-1 flex flex-col items-center justify-center py-2">
+            <svg class="w-24 h-10 lg:w-full lg:h-12" viewBox="0 0 120 40">
+              <path id="flowPath2" d="M 10 20 L 110 20" stroke="rgba(56, 189, 248, 0.35)" stroke-width="3" stroke-dasharray="6 4" fill="none" />
+              <circle r="5" fill="#38bdf8" class="data-packet-dot" style="offset-path: path('M 10 20 L 110 20'); animation-delay: 0.6s;" />
+              <circle r="4" fill="#fbbf24" class="data-packet-dot-reverse" style="offset-path: path('M 10 20 L 110 20'); animation-delay: 1.8s;" />
+            </svg>
+            <span class="text-[10px] font-mono text-cyan-300">WSS / JSON</span>
+          </div>
+
+          <!-- Node 3: Web Dashboard -->
+          <div onclick="selectArchitectureNode('web')" id="archNodeWeb" class="lg:col-span-3 cursor-pointer rounded-2xl p-5 liquid-pill border border-white/15 hover:border-cyan-400/50 transition hover:scale-[1.01]">
+            <div class="flex items-center justify-between mb-3">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 flex items-center justify-center text-emerald-300 text-2xl">
+                <i class="fa-solid fa-laptop-code"></i>
+              </div>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300">CLIENT UI</span>
+            </div>
+            <h4 class="text-base font-bold text-white">3. Web Dashboard</h4>
+            <p class="text-xs text-slate-300 mt-1">Antarmuka responsif untuk kontrol manual/otomatis, kalkulator FR, &amp; grafik konsumsi.</p>
+          </div>
+        </div>
+
+        <!-- Node Inspector Output -->
+        <div id="archInspectorBox" class="mt-6 rounded-2xl bg-slate-950/70 border border-cyan-400/25 p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-2">
+            <span id="archInspectorTitle" class="text-sm font-bold text-cyan-300">Inspeksi Node: ESP32-WROOM-32 Edge Controller</span>
+            <span class="text-[11px] font-mono text-slate-400">Latency: ~42 ms</span>
+          </div>
+          <p id="archInspectorDesc" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+            Mikrokontroler dual-core 240 MHz membaca jarak permukaan pelet menggunakan sensor ultrasonik HC-SR04 setiap detik, menjaga akurasi waktu dengan modul RTC DS3231 meski internet terputus sementara, dan membuka katup servo MG996R sesuai kalibrasi gram per detik.
+          </p>
+        </div>
+      </div>
+
+      <!-- 4 Workflow Stages -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="liquid-glass rounded-2xl p-5">
+          <span class="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-300 font-mono font-bold text-sm flex items-center justify-center mb-3">01</span>
+          <h4 class="text-sm font-bold text-white mb-1">Konfigurasi Dosis</h4>
+          <p class="text-xs text-slate-300 leading-relaxed">Pengguna menghitung kebutuhan pakan harian via kalkulator biomassa lalu menerapkan jadwal jam atau interval.</p>
+        </div>
+        <div class="liquid-glass rounded-2xl p-5">
+          <span class="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-300 font-mono font-bold text-sm flex items-center justify-center mb-3">02</span>
+          <h4 class="text-sm font-bold text-white mb-1">Sinkronisasi Cloud</h4>
+          <p class="text-xs text-slate-300 leading-relaxed">Parameter jadwal dan perintah manual dikirim terenkripsi ke broker cloud dan disinkronkan ke memori ESP32.</p>
+        </div>
+        <div class="liquid-glass rounded-2xl p-5">
+          <span class="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-300 font-mono font-bold text-sm flex items-center justify-center mb-3">03</span>
+          <h4 class="text-sm font-bold text-white mb-1">Aktuasi Katup Servo</h4>
+          <p class="text-xs text-slate-300 leading-relaxed">Servo MG996R membuka katup hopper selama durasi terkalibrasi untuk mengeluarkan pelet secara presisi.</p>
+        </div>
+        <div class="liquid-glass rounded-2xl p-5">
+          <span class="w-8 h-8 rounded-xl bg-cyan-500/20 text-cyan-300 font-mono font-bold text-sm flex items-center justify-center mb-3">04</span>
+          <h4 class="text-sm font-bold text-white mb-1">Telemetri &amp; Alarm</h4>
+          <p class="text-xs text-slate-300 leading-relaxed">Sisa stok tangki &amp; sensor air diperbarui otomatis. Alarm aktif saat stok mencapai ambang 20%, 10%, dan 0%.</p>
+        </div>
+      </div>
+
+      <!-- Hardware Specifications Table -->
+      <div class="liquid-glass rounded-3xl p-6 overflow-hidden">
+        <h3 class="text-lg font-bold text-white mb-4 flex items-center gap-2">
+          <i class="fa-solid fa-screwdriver-wrench accent-text"></i>
+          <span>Spesifikasi Komponen Perangkat Keras (Hardware)</span>
+        </h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs sm:text-sm">
+            <thead>
+              <tr class="border-b border-white/15 text-cyan-300 uppercase text-[11px] tracking-wider">
+                <th class="py-3 px-4">Komponen</th>
+                <th class="py-3 px-4">Model / Tipe</th>
+                <th class="py-3 px-4">Spesifikasi Teknis</th>
+                <th class="py-3 px-4">Fungsi Utama</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-white/10 text-slate-200">
+              <tr class="hover:bg-white/[0.03]">
+                <td class="py-3.5 px-4 font-bold text-white">Mikrokontroler Utama</td>
+                <td class="py-3.5 px-4 font-mono text-cyan-200">ESP32-WROOM-32</td>
+                <td class="py-3.5 px-4">Dual-Core 240MHz, WiFi 802.11 b/g/n, BLE 4.2</td>
+                <td class="py-3.5 px-4">Pemrosesan logika IoT, komunikasi WiFi, kontrol PWM</td>
+              </tr>
+              <tr class="hover:bg-white/[0.03]">
+                <td class="py-3.5 px-4 font-bold text-white">Aktuator Katup Pakan</td>
+                <td class="py-3.5 px-4 font-mono text-cyan-200">Servo MG996R Metal Gear</td>
+                <td class="py-3.5 px-4">Torsi 11 kg&middot;cm (6V), sudut 0&deg;–180&deg;</td>
+                <td class="py-3.5 px-4">Membuka/menutup katup hopper pelet anti-macet</td>
+              </tr>
+              <tr class="hover:bg-white/[0.03]">
+                <td class="py-3.5 px-4 font-bold text-white">Sensor Level Stok</td>
+                <td class="py-3.5 px-4 font-mono text-cyan-200">Ultrasonik HC-SR04</td>
+                <td class="py-3.5 px-4">Jarak 2–400 cm, akurasi &plusmn;3 mm</td>
+                <td class="py-3.5 px-4">Mengukur ketinggian dan persentase sisa pakan di tangki</td>
+              </tr>
+              <tr class="hover:bg-white/[0.03]">
+                <td class="py-3.5 px-4 font-bold text-white">Sensor Suhu Air</td>
+                <td class="py-3.5 px-4 font-mono text-cyan-200">DS18B20 Waterproof</td>
+                <td class="py-3.5 px-4">-55&deg;C s/d +125&deg;C, akurasi &plusmn;0.5&deg;C</td>
+                <td class="py-3.5 px-4">Memantau suhu kolam secara real-time</td>
+              </tr>
+              <tr class="hover:bg-white/[0.03]">
+                <td class="py-3.5 px-4 font-bold text-white">Pewaktu Real-Time</td>
+                <td class="py-3.5 px-4 font-mono text-cyan-200">RTC DS3231 Precision</td>
+                <td class="py-3.5 px-4">TCXO &plusmn;2ppm + Baterai Backup CR2032</td>
+                <td class="py-3.5 px-4">Menjaga akurasi jadwal pakan saat koneksi internet putus</td>
+              </tr>
+              <tr class="hover:bg-white/[0.03]">
+                <td class="py-3.5 px-4 font-bold text-white">Indikator Alarm Lokal</td>
+                <td class="py-3.5 px-4 font-mono text-cyan-200">Active Piezo Buzzer 5V</td>
+                <td class="py-3.5 px-4">85 dB @ 10 cm, frekuensi 2.3 kHz</td>
+                <td class="py-3.5 px-4">Peringatan audio langsung di kolam saat stok tangki 0%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==========================================================================
+       PERSISTENT FOOTER
+       ========================================================================== -->
+  <footer class="relative z-10 border-t border-white/10 mt-12 py-6 px-4 sm:px-6 text-center text-xs text-slate-400">
+    <p id="footerSiteText">AquaFeed IoT &copy; 2026 — Sistem Otomasi Pakan &amp; Telemetri Kualitas Air Perikanan Cerdas.</p>
+  </footer>
+
+  <!-- ==========================================================================
+       MODAL 1: POND PASSWORD LOGIN MODAL
+       ========================================================================== -->
+  <div id="pondLoginModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+    <div class="liquid-glass-strong rounded-3xl max-w-md w-full p-6 space-y-5">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-cyan-500/20 border border-cyan-400/30 flex items-center justify-center text-cyan-300">
+            <i class="fa-solid fa-lock"></i>
+          </div>
+          <div>
+            <h3 id="loginModalPondTitle" class="text-base font-bold text-white">Masuk ke Kolam</h3>
+            <p class="text-xs text-slate-400">Masukkan kata sandi unit kolam</p>
+          </div>
+        </div>
+        <button type="button" onclick="closePondLoginModal()" class="w-8 h-8 rounded-xl liquid-pill hover:bg-white/15 flex items-center justify-center text-slate-300">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="submitPondLogin(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Kata Sandi Kolam</label>
+          <input id="loginModalPasswordInput" type="password" required placeholder="Masukkan kata sandi..." class="w-full px-4 py-3 rounded-xl glass-input text-sm" />
+          <p id="loginModalHint" class="text-[11px] text-cyan-300/80 mt-1.5"></p>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closePondLoginModal()" class="px-4 py-2.5 rounded-xl liquid-pill text-xs font-semibold text-slate-300">Batal</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl accent-btn text-xs sm:text-sm flex items-center gap-2">
+            <i class="fa-solid fa-right-to-bracket"></i>
+            <span>Buka Dashboard</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL 2: ADMIN SETTINGS MODAL (PROTECTED BY 'Fann123')
+       ========================================================================== -->
+  <div id="adminSettingsModal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+    <div class="liquid-glass-strong rounded-3xl max-w-lg w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-white/10 pb-3.5">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-300">
+            <i class="fa-solid fa-shield-halved"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-bold text-white">Pengaturan Administrator</h3>
+            <p class="text-xs text-slate-400">Kustomisasi antarmuka &amp; tema Liquid Glass</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeAdminModal()" class="w-8 h-8 rounded-xl liquid-pill hover:bg-white/15 flex items-center justify-center text-slate-300">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Step 1: Admin Password Verification -->
+      <form id="adminAuthForm" onsubmit="verifyAdminPassword(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Password Administrator</label>
+          <input id="adminPasswordInput" type="password" required placeholder="Masukkan password admin..." class="w-full px-4 py-3 rounded-xl glass-input text-sm" />
+          <p class="text-[11px] text-slate-400 mt-1">Gunakan password admin untuk membuka panel kustomisasi sistem.</p>
+        </div>
+        <div class="flex justify-end gap-2.5">
+          <button type="button" onclick="closeAdminModal()" class="px-4 py-2.5 rounded-xl liquid-pill text-xs font-semibold text-slate-300">Tutup</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl accent-btn text-xs sm:text-sm">Verifikasi Akses</button>
+        </div>
+      </form>
+
+      <!-- Step 2: Admin Customization Form (Unlocked after password) -->
+      <form id="adminConfigForm" onsubmit="saveAdminSettings(event)" class="hidden space-y-4">
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Judul Website</label>
+          <input id="cfgSiteTitle" type="text" required class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Subjudul Header</label>
+          <input id="cfgSiteSubtitle" type="text" required class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Judul Sambutan Beranda</label>
+          <input id="cfgHeroTitle" type="text" required class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Deskripsi Sambutan Beranda</label>
+          <textarea id="cfgHeroDesc" rows="2" required class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Teks Footer</label>
+          <input id="cfgFooterText" type="text" required class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1.5">Tema Warna Liquid Glass</label>
+          <div class="grid grid-cols-3 gap-2.5">
+            <label class="cursor-pointer">
+              <input type="radio" name="cfgTheme" value="cyan" class="sr-only peer" />
+              <div class="p-2.5 rounded-xl liquid-pill peer-checked:border-cyan-400 peer-checked:bg-cyan-500/20 text-center text-xs font-semibold text-cyan-200">
+                <span class="block w-4 h-4 rounded-full bg-cyan-400 mx-auto mb-1"></span>
+                Ocean Cyan
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="cfgTheme" value="emerald" class="sr-only peer" />
+              <div class="p-2.5 rounded-xl liquid-pill peer-checked:border-emerald-400 peer-checked:bg-emerald-500/20 text-center text-xs font-semibold text-emerald-200">
+                <span class="block w-4 h-4 rounded-full bg-emerald-400 mx-auto mb-1"></span>
+                Emerald Lagoon
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="cfgTheme" value="sapphire" class="sr-only peer" />
+              <div class="p-2.5 rounded-xl liquid-pill peer-checked:border-indigo-400 peer-checked:bg-indigo-500/20 text-center text-xs font-semibold text-indigo-200">
+                <span class="block w-4 h-4 rounded-full bg-indigo-400 mx-auto mb-1"></span>
+                Sapphire Deep
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2.5 pt-2">
+          <button type="button" onclick="closeAdminModal()" class="px-4 py-2.5 rounded-xl liquid-pill text-xs font-semibold text-slate-300">Batal</button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl accent-btn text-xs sm:text-sm flex items-center gap-2">
+            <i class="fa-solid fa-floppy-disk"></i>
+            <span>Simpan Perubahan</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       APPLICATION LOGIC (ANTI-CRASH, ISOLATED 1S TIMER, FULL IoT SIMULATION)
+       ========================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      /* ========================================================================
+         1. SAFE STORAGE WRAPPER & DATA MIGRATION / SANITIZATION
+         ======================================================================== */
+      const STORAGE_KEY = 'aquafeed_iot_state_v3';
+      let memoryFallbackStorage = null;
+
+      function safeReadStorage() {
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return null;
+          return JSON.parse(raw);
+        } catch (err) {
+          console.warn('localStorage read fallback active:', err);
+          return memoryFallbackStorage;
+        }
+      }
+
+      function safeWriteStorage(dataObj) {
+        try {
+          const serialized = JSON.stringify(dataObj);
+          window.localStorage.setItem(STORAGE_KEY, serialized);
+        } catch (err) {
+          console.warn('localStorage write fallback active:', err);
+          memoryFallbackStorage = JSON.parse(JSON.stringify(dataObj));
+        }
+      }
+
+      // Format Date Helpers (Indonesian Full Timestamp & YYYY-MM-DD Keys)
+      const MONTHS_ID = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+      function getDateKey(dateObj) {
+        const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function formatFullTimestampID(ts) {
+        const d = new Date(ts || Date.now());
+        if (isNaN(d.getTime())) return 'Waktu tidak valid';
+        const day = String(d.getDate()).padStart(2, '0');
+        const mon = MONTHS_ID[d.getMonth()];
+        const year = d.getFullYear();
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        const ss = String(d.getSeconds()).padStart(2, '0');
+        return `${day} ${mon} ${year}, ${hh}:${mm}:${ss} WIB`;
+      }
+
+      function formatShortDateID(dateKeyStr) {
+        const parts = String(dateKeyStr).split('-');
+        if (parts.length !== 3) return dateKeyStr;
+        const mIdx = Math.max(0, Math.min(11, parseInt(parts[1], 10) - 1));
+        return `${parseInt(parts[2], 10)} ${MONTHS_ID[mIdx]}`;
+      }
+
+      // Generate realistic 7-day + 4-week consumption seed data for Demo Pond
+      function buildDemoHistoryAndStats() {
+        const now = new Date();
+        const dailyStats = {};
+        const history = [];
+        const sampleGrams = [45, 50, 40, 55, 50, 60, 35]; // Last 7 days leading to today
+
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(now.getTime() - i * 86400000);
+          const key = getDateKey(d);
+          const totalForDay = sampleGrams[6 - i];
+          dailyStats[key] = totalForDay;
+
+          // Create representative log entries for recent days
+          if (i <= 2) {
+            const morning = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 7, 0, 5);
+            const noon = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12, 0, 3);
+            if (morning.getTime() <= now.getTime()) {
+              history.unshift({
+                id: 'hist_' + morning.getTime(),
+                timestamp: morning.getTime(),
+                dateKey: key,
+                amountGrams: 15,
+                modeLabel: 'Jadwal 07:00',
+              });
+            }
+            if (noon.getTime() <= now.getTime()) {
+              history.unshift({
+                id: 'hist_' + noon.getTime(),
+                timestamp: noon.getTime(),
+                dateKey: key,
+                amountGrams: Math.max(10, totalForDay - 15),
+                modeLabel: 'Jadwal 12:00',
+              });
+            }
+          }
+        }
+
+        // Also seed 3 earlier weeks so Weekly (4-week) chart is populated immediately
+        const earlierWeeksDaily = [42, 48, 50, 38, 45, 52, 44, 46, 50, 49, 40, 45, 55, 48, 43, 47, 51, 46, 44, 50, 49];
+        for (let i = 27; i >= 7; i--) {
+          const d = new Date(now.getTime() - i * 86400000);
+          const key = getDateKey(d);
+          dailyStats[key] = earlierWeeksDaily[(27 - i) % earlierWeeksDaily.length];
+        }
+
+        return { dailyStats, history };
+      }
+
+      // Sanitizes & upgrades any legacy or partial pond object safely
+      function normalizePondData(raw) {
+        const src = raw && typeof raw === 'object' ? raw : {};
+        const capacityGrams = Math.max(100, Number(src.capacityGrams) || 1000);
+        const stockGrams = Math.max(0, Math.min(capacityGrams, src.stockGrams !== undefined ? Number(src.stockGrams) : 500));
+
+        const defaultSchedules = [
+          { id: 'sch_1', time: '07:00', doseGrams: 15, enabled: true, lastTriggeredKey: '' },
+          { id: 'sch_2', time: '12:00', doseGrams: 20, enabled: true, lastTriggeredKey: '' },
+          { id: 'sch_3', time: '17:00', doseGrams: 15, enabled: true, lastTriggeredKey: '' },
+        ];
+
+        const rawSchedules = Array.isArray(src.schedules) ? src.schedules : defaultSchedules;
+        const schedules = rawSchedules.map((s, idx) => ({
+          id: String(s && s.id ? s.id : 'sch_' + Date.now() + '_' + idx),
+          time: /^\d{2}:\d{2}$/.test(String(s && s.time)) ? String(s.time) : '07:00',
+          doseGrams: Math.max(1, Number(s && s.doseGrams) || 10),
+          enabled: s && typeof s.enabled === 'boolean' ? s.enabled : true,
+          lastTriggeredKey: String((s && s.lastTriggeredKey) || ''),
+        }));
+
+        const rawInterval = src.intervalConfig && typeof src.intervalConfig === 'object' ? src.intervalConfig : {};
+        const unit = rawInterval.unit === 'minutes' ? 'minutes' : 'hours';
+        const val = Math.max(1, Number(rawInterval.value) || 4);
+        const totalSec = unit === 'hours' ? val * 3600 : val * 60;
+        const remainingSeconds =
+          rawInterval.remainingSeconds !== undefined && Number(rawInterval.remainingSeconds) > 0
+            ? Math.min(totalSec, Number(rawInterval.remainingSeconds))
+            : totalSec;
+
+        const rawSensors = src.sensors && typeof src.sensors === 'object' ? src.sensors : {};
+        const rawCalc = src.calculator && typeof src.calculator === 'object' ? src.calculator : {};
+
+        const history = Array.isArray(src.history)
+          ? src.history
+              .filter((h) => h && typeof h === 'object')
+              .map((h, i) => ({
+                id: String(h.id || 'h_' + i),
+                timestamp: Number(h.timestamp) || Date.now(),
+                dateKey: String(h.dateKey || getDateKey(Number(h.timestamp) || Date.now())),
+                amountGrams: Math.max(0, Number(h.amountGrams) || 0),
+                modeLabel: String(h.modeLabel || 'Manual'),
+              }))
+          : [];
+
+        const dailyStats = src.dailyStats && typeof src.dailyStats === 'object' ? { ...src.dailyStats } : {};
+
+        return {
+          id: String(src.id || 'pond_' + Date.now()),
+          name: String(src.name || 'Kolam Budidaya'),
+          password: String(src.password !== undefined ? src.password : '123'),
+          stockGrams,
+          capacityGrams,
+          mode: src.mode === 'manual' ? 'manual' : 'auto',
+          autoSubMode: src.autoSubMode === 'interval' ? 'interval' : 'schedule',
+          schedules,
+          intervalConfig: {
+            value: val,
+            unit,
+            doseGrams: Math.max(1, Number(rawInterval.doseGrams) || 10),
+            simSpeed: [1, 10, 60].includes(Number(rawInterval.simSpeed)) ? Number(rawInterval.simSpeed) : 1,
+            remainingSeconds,
+          },
+          manualDoseGrams: Math.max(1, Number(src.manualDoseGrams) || 10),
+          isOnline: src.isOnline !== undefined ? Boolean(src.isOnline) : true,
+          rssiDbm: Number(src.rssiDbm) || -58,
+          lastSyncTimestamp: Number(src.lastSyncTimestamp) || Date.now(),
+          sensors: {
+            temp: Number(rawSensors.temp) || 28.4,
+            ph: Number(rawSensors.ph) || 7.42,
+            doLevel: Number(rawSensors.doLevel) || 6.85,
+          },
+          calculator: {
+            fishCount: Math.max(1, Number(rawCalc.fishCount) || 250),
+            avgWeightGrams: Math.max(1, Number(rawCalc.avgWeightGrams) || 80),
+            feedRatePercent: Math.max(0.1, Number(rawCalc.feedRatePercent) || 3.0),
+          },
+          history,
+          dailyStats,
+          alarmMuted: Boolean(src.alarmMuted),
+        };
+      }
+
+      function createDefaultDemoPond() {
+        const seed = buildDemoHistoryAndStats();
+        return normalizePondData({
+          id: 'pond_demo_nila_utama',
+          name: 'Kolam Nila Utama',
+          password: '123',
+          stockGrams: 500,
+          capacityGrams: 1000,
+          mode: 'auto',
+          autoSubMode: 'schedule',
+          schedules: [
+            { id: 'sch_demo_1', time: '07:00', doseGrams: 15, enabled: true, lastTriggeredKey: '' },
+            { id: 'sch_demo_2', time: '12:00', doseGrams: 20, enabled: true, lastTriggeredKey: '' },
+            { id: 'sch_demo_3', time: '17:00', doseGrams: 15, enabled: true, lastTriggeredKey: '' },
+          ],
+          intervalConfig: {
+            value: 4,
+            unit: 'hours',
+            doseGrams: 12,
+            simSpeed: 1,
+            remainingSeconds: 4 * 3600,
+          },
+          manualDoseGrams: 10,
+          isOnline: true,
+          rssiDbm: -58,
+          lastSyncTimestamp: Date.now(),
+          sensors: { temp: 28.4, ph: 7.42, doLevel: 6.85 },
+          calculator: { fishCount: 250, avgWeightGrams: 80, feedRatePercent: 3.0 },
+          history: seed.history,
+          dailyStats: seed.dailyStats,
+          alarmMuted: false,
+        });
+      }
+
+      function loadInitialState() {
+        const defaultSettings = {
+          siteTitle: 'AquaFeed IoT',
+          siteSubtitle: 'Sistem Kontrol Pakan Ikan Otomatis',
+          heroTitle: 'Kendali Pakan Presisi & Pemantauan Kualitas Air Cerdas',
+          heroDesc:
+            'Pilih unit kolam budidaya di bawah untuk masuk ke panel kendali pakan otomatis berbasis jadwal maupun interval berkala, pantau stok tangki secara real-time, dan optimalkan FCR budidaya ikan Anda.',
+          footerText: 'AquaFeed IoT © 2026 — Sistem Otomasi Pakan & Telemetri Kualitas Air Perikanan Cerdas.',
+          theme: 'cyan',
+        };
+
+        const loaded = safeReadStorage();
+        if (!loaded || typeof loaded !== 'object') {
+          const fresh = {
+            settings: defaultSettings,
+            ponds: [createDefaultDemoPond()],
+            activePondId: null,
+            currentView: 'home',
+            chartMode: 'daily',
+          };
+          safeWriteStorage(fresh);
+          return fresh;
+        }
+
+        const sanitizedPonds =
+          Array.isArray(loaded.ponds) && loaded.ponds.length > 0
+            ? loaded.ponds.map((p) => normalizePondData(p))
+            : [createDefaultDemoPond()];
+
+        const mergedSettings = {
+          ...defaultSettings,
+          ...(loaded.settings && typeof loaded.settings === 'object' ? loaded.settings : {}),
+        };
+
+        return {
+          settings: mergedSettings,
+          ponds: sanitizedPonds,
+          activePondId: loaded.activePondId && sanitizedPonds.some((p) => p.id === loaded.activePondId) ? loaded.activePondId : null,
+          currentView: ['home', 'dashboard', 'how-it-works'].includes(loaded.currentView) ? loaded.currentView : 'home',
+          chartMode: loaded.chartMode === 'weekly' ? 'weekly' : 'daily',
+        };
+      }
+
+      let state = loadInitialState();
+      let pendingLoginPondId = null;
+      let selectedArchNode = 'esp32';
+
+      function persistState() {
+        safeWriteStorage(state);
+      }
+
+      function getActivePond() {
+        if (!state.activePondId) return null;
+        return state.ponds.find((p) => p.id === state.activePondId) || null;
+      }
+
+      /* ========================================================================
+         2. SAFE WEB AUDIO API ALARM (ZERO BROWSER AUTOPLAY ERRORS)
+         ======================================================================== */
+      let audioCtx = null;
+      let lastAlarmBeepTime = 0;
+
+      function ensureAudioContext() {
+        try {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return null;
+          if (!audioCtx) {
+            audioCtx = new AudioContextClass();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume().catch(() => {});
+          }
+          return audioCtx;
+        } catch (e) {
+          return null;
+        }
+      }
+
+      // Unlock AudioContext on first user pointer/key interaction
+      ['click', 'touchstart', 'keydown'].forEach((evt) => {
+        window.addEventListener(evt, () => ensureAudioContext(), { once: true, passive: true });
+      });
+
+      function playAlarmPulse() {
+        const ctx = ensureAudioContext();
+        if (!ctx || ctx.state !== 'running') return;
+        try {
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(880, now);
+          osc.frequency.setValueAtTime(660, now + 0.16);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.exponentialRampToValueAtTime(0.16, now + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        } catch (e) {
+          // Safely ignore if blocked
+        }
+      }
+
+      /* ========================================================================
+         3. TOAST NOTIFICATIONS & ANIMATED WAVE PAGE TRANSITIONS
+         ======================================================================== */
+      function showToast(title, message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        if (!container) return;
+
+        const palette = {
+          success: 'border-emerald-400/50 bg-emerald-950/90 text-emerald-100',
+          warning: 'border-amber-400/50 bg-amber-950/90 text-amber-100',
+          error: 'border-rose-500/60 bg-rose-950/90 text-rose-100',
+          info: 'border-cyan-400/45 bg-slate-900/90 text-cyan-100',
+        };
+        const icons = {
+          success: 'fa-circle-check text-emerald-400',
+          warning: 'fa-triangle-exclamation text-amber-400',
+          error: 'fa-circle-xmark text-rose-400',
+          info: 'fa-circle-info text-cyan-400',
+        };
+
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto rounded-2xl border p-3.5 shadow-2xl backdrop-blur-xl flex items-start gap-3 transition-all duration-300 translate-y-2 opacity-0 ${palette[type] || palette.info}`;
+        toast.innerHTML = `
+          <i class="fa-solid ${icons[type] || icons.info} text-base mt-0.5 shrink-0"></i>
+          <div class="text-xs leading-relaxed flex-1">
+            <p class="font-bold">${escapeHtml(title)}</p>
+            <p class="opacity-90 mt-0.5">${escapeHtml(message)}</p>
+          </div>
+        `;
+        container.appendChild(toast);
+
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3800);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      window.navigateWithWave = function (targetView, labelText) {
+        const overlay = document.getElementById('waveTransitionOverlay');
+        const label = document.getElementById('waveTransitionText');
+        if (label && labelText) label.textContent = labelText;
+
+        if (overlay) {
+          overlay.classList.add('active');
+          setTimeout(() => {
+            switchViewImmediate(targetView);
+            setTimeout(() => {
+              overlay.classList.remove('active');
+            }, 220);
+          }, 360);
+        } else {
+          switchViewImmediate(targetView);
+        }
+      };
+
+      function switchViewImmediate(viewName) {
+        if (viewName === 'dashboard' && !getActivePond()) {
+          viewName = 'home';
+        }
+        if (viewName === 'home') {
+          state.activePondId = null;
+        }
+        state.currentView = viewName;
+        persistState();
+        renderCurrentView();
+      }
+
+      /* ========================================================================
+         4. APPLY BRANDING & THEME SETTINGS
+         ======================================================================== */
+      function applyBrandingAndTheme() {
+        const s = state.settings;
+        document.documentElement.setAttribute('data-theme', s.theme || 'cyan');
+        document.title = `${s.siteTitle} — ${s.siteSubtitle}`;
+
+        const elTitle = document.getElementById('headerSiteTitle');
+        const elSub = document.getElementById('headerSiteSubtitle');
+        const elHeroT = document.getElementById('homeHeroTitle');
+        const elHeroD = document.getElementById('homeHeroDesc');
+        const elFooter = document.getElementById('footerSiteText');
+
+        if (elTitle) elTitle.textContent = s.siteTitle;
+        if (elSub) elSub.textContent = s.siteSubtitle;
+        if (elHeroT) elHeroT.textContent = s.heroTitle;
+        if (elHeroD) elHeroD.textContent = s.heroDesc;
+        if (elFooter) elFooter.textContent = s.footerText;
+      }
+
+      /* ========================================================================
+         5. RENDER TOP-LEVEL VIEWS (HOME / DASHBOARD / HOW IT WORKS)
+         ======================================================================== */
+      function renderCurrentView() {
+        const vHome = document.getElementById('viewHome');
+        const vDash = document.getElementById('viewDashboard');
+        const vHow = document.getElementById('viewHowItWorks');
+
+        const btnHome = document.getElementById('btnNavHome');
+        const btnDash = document.getElementById('btnNavDashboard');
+
+        vHome.classList.add('hidden');
+        vDash.classList.add('hidden');
+        vHow.classList.add('hidden');
+
+        btnHome.classList.add('hidden');
+        btnDash.classList.add('hidden');
+
+        if (state.currentView === 'dashboard' && getActivePond()) {
+          vDash.classList.remove('hidden');
+          btnHome.classList.remove('hidden');
+          renderFullDashboard();
+        } else if (state.currentView === 'how-it-works') {
+          vHow.classList.remove('hidden');
+          if (getActivePond()) {
+            btnDash.classList.remove('hidden');
+          } else {
+            btnHome.classList.remove('hidden');
+          }
+        } else {
+          state.currentView = 'home';
+          vHome.classList.remove('hidden');
+          renderHomePondList();
+        }
+      }
+
+      /* ========================================================================
+         6. HOME VIEW: MULTI-POND CARDS, LOGIN & CREATE POND
+         ======================================================================== */
+      function renderHomePondList() {
+        const container = document.getElementById('pondListContainer');
+        const countBadge = document.getElementById('pondCountBadge');
+        if (!container) return;
+
+        countBadge.textContent = `${state.ponds.length} Kolam`;
+        container.innerHTML = state.ponds
+          .map((pond) => {
+            const pct = Math.round((pond.stockGrams / pond.capacityGrams) * 100);
+            const statusClass = pond.isOnline
+              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30'
+              : 'bg-rose-500/15 text-rose-300 border-rose-400/30';
+            const barColor = pct <= 10 ? 'bg-red-500' : pct <= 20 ? 'bg-amber-400' : 'bg-cyan-400';
+
+            return `
+              <div class="liquid-glass rounded-3xl p-5 flex flex-col justify-between hover:border-cyan-400/45 transition group">
+                <div>
+                  <div class="flex items-start justify-between gap-2 mb-3">
+                    <div>
+                      <h4 class="text-base font-extrabold text-white group-hover:text-cyan-200 transition">${escapeHtml(pond.name)}</h4>
+                      <p class="text-xs text-slate-400 mt-0.5">Mode: <span class="text-slate-200 font-medium">${pond.mode === 'auto' ? 'Otomatis' : 'Manual IoT'}</span></p>
+                    </div>
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${statusClass}">
+                      ${pond.isOnline ? 'Online' : 'Offline'}
+                    </span>
+                  </div>
+
+                  <!-- Stock Mini Progress -->
+                  <div class="my-4 space-y-1.5">
+                    <div class="flex justify-between text-xs">
+                      <span class="text-slate-400">Stok Tangki</span>
+                      <span class="font-mono font-bold text-white">${pond.stockGrams}g / ${pond.capacityGrams}g (${pct}%)</span>
+                    </div>
+                    <div class="w-full h-2.5 rounded-full bg-slate-950/80 overflow-hidden p-0.5 border border-white/10">
+                      <div class="h-full rounded-full ${barColor} transition-all duration-500" style="width: ${pct}%"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 pt-2">
+                  <button type="button" onclick="openPondLoginModal('${pond.id}')" class="flex-1 py-2.5 px-4 rounded-xl accent-btn text-xs sm:text-sm flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>Masuk Kolam</span>
+                  </button>
+                  ${
+                    state.ponds.length > 1
+                      ? `<button type="button" onclick="deletePondById('${pond.id}')" class="p-2.5 rounded-xl liquid-pill hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition" title="Hapus Kolam">
+                          <i class="fa-solid fa-trash-can"></i>
+                        </button>`
+                      : ''
+                  }
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      window.openPondLoginModal = function (pondId) {
+        const pond = state.ponds.find((p) => p.id === pondId);
+        if (!pond) return;
+        pendingLoginPondId = pondId;
+
+        document.getElementById('loginModalPondTitle').textContent = `Masuk: ${pond.name}`;
+        const input = document.getElementById('loginModalPasswordInput');
+        input.value = '';
+        document.getElementById('loginModalHint').textContent =
+          pond.id === 'pond_demo_nila_utama' ? 'Petunjuk Demo: kata sandi default adalah 123' : '';
+
+        const modal = document.getElementById('pondLoginModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(() => input.focus(), 50);
+      };
+
+      window.closePondLoginModal = function () {
+        pendingLoginPondId = null;
+        const modal = document.getElementById('pondLoginModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      window.submitPondLogin = function (e) {
+        e.preventDefault();
+        const pond = state.ponds.find((p) => p.id === pendingLoginPondId);
+        if (!pond) return;
+
+        const entered = document.getElementById('loginModalPasswordInput').value;
+        if (entered === pond.password) {
+          state.activePondId = pond.id;
+          closePondLoginModal();
+          navigateWithWave('dashboard', `Membuka Panel ${pond.name}...`);
+        } else {
+          showToast('Kata Sandi Salah', 'Kata sandi kolam tidak sesuai. Silakan coba lagi.', 'error');
+        }
+      };
+
+      window.handleCreatePond = function (e) {
+        e.preventDefault();
+        const name = document.getElementById('newPondName').value.trim();
+        const password = document.getElementById('newPondPass').value;
+        const stockGrams = Math.max(0, Number(document.getElementById('newPondStock').value) || 500);
+        const capacityGrams = Math.max(100, Number(document.getElementById('newPondCap').value) || 1000);
+
+        if (!name || !password) return;
+
+        const newPond = normalizePondData({
+          id: 'pond_' + Date.now(),
+          name,
+          password,
+          stockGrams: Math.min(stockGrams, capacityGrams),
+          capacityGrams,
+        });
+
+        state.ponds.push(newPond);
+        persistState();
+        document.getElementById('createPondForm').reset();
+        document.getElementById('newPondStock').value = 500;
+        document.getElementById('newPondCap').value = 1000;
+
+        renderHomePondList();
+        showToast('Kolam Ditambahkan', `Unit "${name}" berhasil didaftarkan.`, 'success');
+      };
+
+      window.deletePondById = function (pondId) {
+        if (state.ponds.length <= 1) return;
+        const target = state.ponds.find((p) => p.id === pondId);
+        state.ponds = state.ponds.filter((p) => p.id !== pondId);
+        if (state.activePondId === pondId) state.activePondId = null;
+        persistState();
+        renderHomePondList();
+        showToast('Kolam Dihapus', `Unit "${target ? target.name : 'Kolam'}" telah dihapus.`, 'info');
+      };
+
+      window.resetDemoSystem = function () {
+        state.ponds = [createDefaultDemoPond()];
+        state.activePondId = null;
+        persistState();
+        renderHomePondList();
+        showToast('Data Demo Direset', 'Kolam Nila Utama (sandi: 123, stok: 500g) telah dipulihkan.', 'success');
+      };
+
+      /* ========================================================================
+         7. FULL DASHBOARD STRUCTURAL RENDER (CALLED ONLY ON USER ACTIONS)
+         ======================================================================== */
+      function renderFullDashboard() {
+        const pond = getActivePond();
+        if (!pond) return;
+
+        document.getElementById('dashPondName').textContent = pond.name;
+
+        // Sync inputs ONCE upon opening/switching structural views (never in 1s timer!)
+        document.getElementById('inputIntervalVal').value = pond.intervalConfig.value;
+        document.getElementById('selectIntervalUnit').value = pond.intervalConfig.unit;
+        document.getElementById('inputIntervalDose').value = pond.intervalConfig.doseGrams;
+
+        document.getElementById('inputManualCustomDose').value = pond.manualDoseGrams;
+        document.getElementById('btnManualDoseLabel').textContent = pond.manualDoseGrams;
+        highlightManualPreset(pond.manualDoseGrams);
+
+        document.getElementById('calcFishCount').value = pond.calculator.fishCount;
+        document.getElementById('calcAvgWeight').value = pond.calculator.avgWeightGrams;
+        document.getElementById('calcFeedRate').value = pond.calculator.feedRatePercent;
+
+        updateSimSpeedButtonsUI(pond.intervalConfig.simSpeed);
+        updateOperatingModeUI();
+        renderScheduleList();
+        updateIntervalCoverageStats();
+        recalculateFeedBiomass(false);
+        renderConsumptionChart();
+        renderFeedingHistoryList();
+        updateLiveDashboardDisplays(); // Immediate telemetry & tank sync
+      }
+
+      /* ========================================================================
+         8. ISOLATED 1-SECOND LIVE DISPLAY UPDATER (NEVER TOUCHES <INPUT> FOCUS)
+         ======================================================================== */
+      function updateLiveDashboardDisplays() {
+        const pond = getActivePond();
+        if (!pond || state.currentView !== 'dashboard') return;
+
+        // A. IoT Connection Status & WiFi Signal
+        const statusBadge = document.getElementById('iotStatusBadge');
+        const statusDot = document.getElementById('iotStatusDot');
+        const statusText = document.getElementById('iotStatusText');
+        const offlineBanner = document.getElementById('offlineAlertBanner');
+        const btnConn = document.getElementById('btnToggleConnection');
+        const iconConn = document.getElementById('iconToggleConnection');
+        const textConn = document.getElementById('textToggleConnection');
+
+        if (pond.isOnline) {
+          statusBadge.className =
+            'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+          statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+          statusText.textContent = 'Perangkat Online';
+          offlineBanner.classList.add('hidden');
+
+          btnConn.className =
+            'px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-rose-200 text-xs sm:text-sm font-semibold transition flex items-center gap-2';
+          iconConn.className = 'fa-solid fa-plug-circle-xmark';
+          textConn.textContent = 'Simulasi Putus Perangkat';
+
+          const sigPct = Math.max(25, Math.min(99, Math.round((pond.rssiDbm + 100) * 1.95)));
+          document.getElementById('wifiSignalText').textContent = `${pond.rssiDbm} dBm (${sigPct}%)`;
+          renderWifiBars(sigPct, true);
+        } else {
+          statusBadge.className =
+            'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-500/20 text-rose-300 border border-rose-400/30';
+          statusDot.className = 'w-2 h-2 rounded-full bg-rose-500';
+          statusText.textContent = 'Perangkat Offline';
+          offlineBanner.classList.remove('hidden');
+
+          btnConn.className =
+            'px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/40 text-emerald-200 text-xs sm:text-sm font-semibold transition flex items-center gap-2';
+          iconConn.className = 'fa-solid fa-plug-circle-check';
+          textConn.textContent = 'Hubungkan Kembali';
+
+          document.getElementById('wifiSignalText').textContent = 'Terputus (0%)';
+          renderWifiBars(0, false);
+        }
+
+        // B. Last Sync Counter
+        const secAgo = Math.max(0, Math.floor((Date.now() - pond.lastSyncTimestamp) / 1000));
+        document.getElementById('lastSyncCounter').textContent = `${secAgo} detik lalu`;
+
+        // C. Water Quality Sensors
+        document.getElementById('sensorTempValue').textContent = pond.sensors.temp.toFixed(1);
+        document.getElementById('sensorPhValue').textContent = pond.sensors.ph.toFixed(2);
+        document.getElementById('sensorDoValue').textContent = pond.sensors.doLevel.toFixed(2);
+
+        // D. Tank Liquid Glass Level & Tiered Banners (20%, 10%, 0%)
+        const pctRaw = (pond.stockGrams / pond.capacityGrams) * 100;
+        const pctRounded = Math.round(pctRaw);
+
+        document.getElementById('tankPercentBadge').textContent = `${pctRounded}%`;
+        document.getElementById('tankGramsDisplay').textContent = pond.stockGrams;
+        document.getElementById('tankCapDisplay').textContent = pond.capacityGrams;
+
+        // Cylinder height = 196px (from y=42 top to y=238 bottom)
+        const fillHeight = Math.max(0, Math.min(196, (pctRaw / 100) * 196));
+        const fillY = 238 - fillHeight;
+        const fillRect = document.getElementById('tankFillRect');
+        const surfEllipse = document.getElementById('tankSurfaceEllipse');
+        if (fillRect) {
+          fillRect.setAttribute('y', fillY.toFixed(1));
+          fillRect.setAttribute('height', fillHeight.toFixed(1));
+        }
+        if (surfEllipse) {
+          surfEllipse.setAttribute('cy', fillY.toFixed(1));
+          surfEllipse.style.opacity = pond.stockGrams > 0 ? '0.65' : '0';
+        }
+
+        const b20 = document.getElementById('stockBanner20');
+        const b10 = document.getElementById('stockBanner10');
+        const b0 = document.getElementById('stockBanner0');
+        const condLabel = document.getElementById('tankConditionLabel');
+
+        b20.classList.add('hidden');
+        b10.classList.add('hidden');
+        b0.classList.add('hidden');
+
+        if (pond.stockGrams <= 0) {
+          b0.classList.remove('hidden');
+          condLabel.textContent = 'KOSONG (0g) — ALARM';
+          condLabel.className = 'text-xs font-extrabold text-red-400';
+          const muteBtn = document.getElementById('btnMuteAlarm');
+          if (muteBtn) {
+            muteBtn.innerHTML = pond.alarmMuted
+              ? '<i class="fa-solid fa-volume-off"></i><span>Alarm Dibisukan</span>'
+              : '<i class="fa-solid fa-volume-xmark"></i><span>Matikan Alarm</span>';
+          }
+        } else if (pctRaw <= 10) {
+          b10.classList.remove('hidden');
+          condLabel.textContent = 'KRITIS (<= 10%)';
+          condLabel.className = 'text-xs font-bold text-orange-400';
+        } else if (pctRaw <= 20) {
+          b20.classList.remove('hidden');
+          condLabel.textContent = 'MENIPIS (<= 20%)';
+          condLabel.className = 'text-xs font-bold text-amber-300';
+        } else {
+          condLabel.textContent = 'Aman & Terisi';
+          condLabel.className = 'text-xs font-bold text-emerald-300';
+        }
+
+        // E. Schedule Countdown & Interval Countdown
+        updateNextScheduleCountdownDisplay(pond);
+        updateIntervalCountdownDisplay(pond);
+      }
+
+      function renderWifiBars(sigPct, online) {
+        const el = document.getElementById('wifiBarsContainer');
+        if (!el) return;
+        const thresholds = [20, 45, 70, 85];
+        const heights = ['h-1.5', 'h-2', 'h-2.5', 'h-3.5'];
+        el.innerHTML = thresholds
+          .map((t, i) => {
+            const active = online && sigPct >= t;
+            return `<span class="w-1 ${heights[i]} rounded-xs ${active ? 'bg-emerald-400' : 'bg-slate-700'}"></span>`;
+          })
+          .join('');
+      }
+
+      function formatSecondsToHMS(totalSecs) {
+        const s = Math.max(0, Math.floor(totalSecs));
+        const hrs = Math.floor(s / 3600);
+        const mins = Math.floor((s % 3600) / 60);
+        const secs = s % 60;
+        return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+
+      function updateNextScheduleCountdownDisplay(pond) {
+        const lblEl = document.getElementById('nextScheduleLabel');
+        const cdEl = document.getElementById('nextScheduleCountdown');
+        if (!lblEl || !cdEl) return;
+
+        const enabledList = pond.schedules.filter((s) => s.enabled);
+        if (enabledList.length === 0) {
+          lblEl.textContent = 'Tidak ada jadwal aktif';
+          cdEl.textContent = '--:--:--';
+          return;
+        }
+
+        const now = new Date();
+        let bestDiffSec = Infinity;
+        let bestSched = null;
+
+        enabledList.forEach((s) => {
+          const [hh, mm] = s.time.split(':').map(Number);
+          const candidate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+          if (candidate.getTime() <= now.getTime()) {
+            candidate.setDate(candidate.getDate() + 1);
+          }
+          const diffSec = Math.floor((candidate.getTime() - now.getTime()) / 1000);
+          if (diffSec < bestDiffSec) {
+            bestDiffSec = diffSec;
+            bestSched = s;
+          }
+        });
+
+        if (bestSched) {
+          lblEl.textContent = `${bestSched.time} WIB (${bestSched.doseGrams}g)`;
+          cdEl.textContent = formatSecondsToHMS(bestDiffSec);
+        }
+      }
+
+      function updateIntervalCountdownDisplay(pond) {
+        const cdEl = document.getElementById('intervalCountdownDisplay');
+        if (!cdEl) return;
+        cdEl.textContent = formatSecondsToHMS(pond.intervalConfig.remainingSeconds);
+      }
+
+      /* ========================================================================
+         9. TANK DISPENSING ANIMATION (SERVO GATE + FALLING PELLETS + RIPPLES)
+         ======================================================================== */
+      function playTankDispenseAnimation() {
+        const gate = document.getElementById('servoGateBar');
+        const pelletsLayer = document.getElementById('fallingPelletsLayer');
+        const ripplesLayer = document.getElementById('waterRipplesLayer');
+
+        if (gate) {
+          gate.style.transform = 'translateX(26px)';
+          gate.setAttribute('fill', '#34d399');
+          setTimeout(() => {
+            gate.style.transform = 'translateX(0px)';
+            gate.setAttribute('fill', '#38bdf8');
+          }, 700);
+        }
+
+        if (pelletsLayer) {
+          for (let i = 0; i < 9; i++) {
+            setTimeout(() => {
+              const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+              const offsetX = 123 + Math.floor(Math.random() * 14);
+              circle.setAttribute('cx', String(offsetX));
+              circle.setAttribute('cy', '268');
+              circle.setAttribute('r', (2 + Math.random() * 1.4).toFixed(1));
+              circle.setAttribute('fill', i % 2 === 0 ? '#fbbf24' : '#d97706');
+              circle.setAttribute('class', 'pellet-particle');
+              pelletsLayer.appendChild(circle);
+
+              setTimeout(() => {
+                circle.remove();
+                if (ripplesLayer && i % 3 === 0) {
+                  const ripple = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+                  ripple.setAttribute('cx', '130');
+                  ripple.setAttribute('cy', '332');
+                  ripple.setAttribute('rx', '4');
+                  ripple.setAttribute('ry', '1.5');
+                  ripple.setAttribute('fill', 'none');
+                  ripple.setAttribute('stroke', '#67e8f9');
+                  ripple.setAttribute('class', 'ripple-ring');
+                  ripplesLayer.appendChild(ripple);
+                  setTimeout(() => ripple.remove(), 1150);
+                }
+              }, 620);
+            }, i * 65);
+          }
+        }
+      }
+
+      /* ========================================================================
+         10. CORE FEED DISPENSING ENGINE (HANDLES OFFLINE, ZERO STOCK, LOGS, CHARTS)
+         ======================================================================== */
+      function dispenseFeed(requestedGrams, modeLabel) {
+        const pond = getActivePond();
+        if (!pond) return false;
+
+        if (!pond.isOnline) {
+          showToast(
+            'Perangkat Offline',
+            `Perintah pakan (${modeLabel}) ditahan karena ESP32 sedang terputus.`,
+            'error'
+          );
+          return false;
+        }
+
+        if (pond.stockGrams <= 0) {
+          pond.alarmMuted = false;
+          persistState();
+          updateLiveDashboardDisplays();
+          playAlarmPulse();
+          showToast(
+            'Stok Tangki Kosong (0g)',
+            'Tidak dapat memberikan pakan. Silakan isi ulang tangki terlebih dahulu.',
+            'error'
+          );
+          return false;
+        }
+
+        const actualDispensed = Math.min(pond.stockGrams, Math.max(1, Math.round(requestedGrams)));
+        pond.stockGrams = Math.max(0, pond.stockGrams - actualDispensed);
+        pond.lastSyncTimestamp = Date.now();
+
+        if (pond.stockGrams === 0) {
+          pond.alarmMuted = false;
+          playAlarmPulse();
+        }
+
+        const nowTs = Date.now();
+        const todayKey = getDateKey(nowTs);
+        pond.dailyStats[todayKey] = (Number(pond.dailyStats[todayKey]) || 0) + actualDispensed;
+
+        pond.history.unshift({
+          id: 'hist_' + nowTs + '_' + Math.random().toString(36).slice(2, 6),
+          timestamp: nowTs,
+          dateKey: todayKey,
+          amountGrams: actualDispensed,
+          modeLabel,
+        });
+
+        // Keep latest 100 history records
+        if (pond.history.length > 100) {
+          pond.history = pond.history.slice(0, 100);
+        }
+
+        persistState();
+        playTankDispenseAnimation();
+        updateLiveDashboardDisplays();
+        updateIntervalCoverageStats();
+        renderConsumptionChart();
+        renderFeedingHistoryList();
+
+        const partialNote =
+          actualDispensed < requestedGrams ? ` (sisa stok terakhir dari target ${requestedGrams}g)` : '';
+        showToast(
+          `Pakan Diberikan: ${actualDispensed}g`,
+          `Mode: ${modeLabel}${partialNote}. Sisa stok tangki: ${pond.stockGrams}g.`,
+          pond.stockGrams === 0 ? 'warning' : 'success'
+        );
+
+        return true;
+      }
+
+      /* ========================================================================
+         11. OPERATING MODES, SCHEDULES, INTERVALS, MANUAL & REFILL CONTROLS
+         ======================================================================== */
+      window.setOperatingMode = function (mode) {
+        const pond = getActivePond();
+        if (!pond) return;
+        pond.mode = mode === 'manual' ? 'manual' : 'auto';
+        persistState();
+        updateOperatingModeUI();
+      };
+
+      window.setAutoSubMode = function (subMode) {
+        const pond = getActivePond();
+        if (!pond) return;
+        pond.autoSubMode = subMode === 'interval' ? 'interval' : 'schedule';
+        persistState();
+        updateOperatingModeUI();
+      };
+
+      function updateOperatingModeUI() {
+        const pond = getActivePond();
+        if (!pond) return;
+
+        const tabAuto = document.getElementById('tabMainAuto');
+        const tabManual = document.getElementById('tabMainManual');
+        const panelAuto = document.getElementById('panelModeAuto');
+        const panelManual = document.getElementById('panelModeManual');
+        const summaryBadge = document.getElementById('activeModeSummaryBadge');
+
+        if (pond.mode === 'auto') {
+          tabAuto.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 accent-btn';
+          tabManual.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition flex items-center gap-2';
+          panelAuto.classList.remove('hidden');
+          panelManual.classList.add('hidden');
+        } else {
+          tabManual.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 accent-btn';
+          tabAuto.className = 'px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-300 hover:text-white transition flex items-center gap-2';
+          panelManual.classList.remove('hidden');
+          panelAuto.classList.add('hidden');
+        }
+
+        const subSchedBtn = document.getElementById('subTabSchedule');
+        const subIntBtn = document.getElementById('subTabInterval');
+        const subSchedPanel = document.getElementById('subPanelSchedule');
+        const subIntPanel = document.getElementById('subPanelInterval');
+
+        if (pond.autoSubMode === 'schedule') {
+          subSchedBtn.className =
+            'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-cyan-500/20 text-cyan-200 border border-cyan-400/35 transition flex items-center justify-center gap-2';
+          subIntBtn.className =
+            'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition flex items-center justify-center gap-2';
+          subSchedPanel.classList.remove('hidden');
+          subIntPanel.classList.add('hidden');
+        } else {
+          subIntBtn.className =
+            'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-cyan-500/20 text-cyan-200 border border-cyan-400/35 transition flex items-center justify-center gap-2';
+          subSchedBtn.className =
+            'py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition flex items-center justify-center gap-2';
+          subIntPanel.classList.remove('hidden');
+          subSchedPanel.classList.add('hidden');
+        }
+
+        if (pond.mode === 'manual') {
+          summaryBadge.textContent = `Aktif: Mode Manual IoT (${pond.manualDoseGrams}g/tekan)`;
+        } else if (pond.autoSubMode === 'schedule') {
+          const activeCount = pond.schedules.filter((s) => s.enabled).length;
+          summaryBadge.textContent = `Aktif: Jadwal Jam (${activeCount} jadwal aktif)`;
+        } else {
+          const uLabel = pond.intervalConfig.unit === 'hours' ? 'Jam' : 'Menit';
+          summaryBadge.textContent = `Aktif: Interval Setiap ${pond.intervalConfig.value} ${uLabel} (${pond.intervalConfig.doseGrams}g)`;
+        }
+      }
+
+      // Schedule Management
+      function renderScheduleList() {
+        const pond = getActivePond();
+        const container = document.getElementById('scheduleListContainer');
+        if (!pond || !container) return;
+
+        // Sort schedules chronologically
+        pond.schedules.sort((a, b) => a.time.localeCompare(b.time));
+
+        if (pond.schedules.length === 0) {
+          container.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Belum ada jadwal jam pakan. Tambahkan jadwal di atas.</p>`;
+          return;
+        }
+
+        container.innerHTML = pond.schedules
+          .map(
+            (s) => `
+            <div class="rounded-2xl bg-slate-950/55 border ${s.enabled ? 'border-cyan-400/25' : 'border-white/10 opacity-60'} p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+              <div class="flex items-center gap-3">
+                <button type="button" onclick="toggleScheduleItem('${s.id}')" class="w-10 h-6 rounded-full p-0.5 transition ${s.enabled ? 'bg-cyan-500' : 'bg-slate-700'}" title="Aktif / Nonaktifkan Jadwal">
+                  <span class="block w-5 h-5 rounded-full bg-white shadow transform transition ${s.enabled ? 'translate-x-4' : 'translate-x-0'}"></span>
+                </button>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-base font-extrabold font-mono text-white">${escapeHtml(s.time)}</span>
+                    <span class="text-xs font-mono px-2 py-0.5 rounded-md bg-amber-500/20 text-amber-200 border border-amber-400/30">${s.doseGrams}g</span>
+                  </div>
+                  <p class="text-[11px] text-slate-400">${s.enabled ? 'Jadwal Aktif' : 'Nonaktif'}</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="simulateScheduleNow('${s.id}')" class="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/30 text-cyan-200 text-xs font-semibold transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-bolt"></i>
+                  <span>Simulasi Jam Ini</span>
+                </button>
+                <button type="button" onclick="deleteScheduleItem('${s.id}')" class="p-2 rounded-xl liquid-pill hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 transition" title="Hapus Jadwal">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      window.handleAddSchedule = function (e) {
+        e.preventDefault();
+        const pond = getActivePond();
+        if (!pond) return;
+
+        const timeVal = document.getElementById('inputNewSchedTime').value;
+        const doseVal = Math.max(1, Number(document.getElementById('inputNewSchedDose').value) || 15);
+        if (!timeVal) return;
+
+        pond.schedules.push({
+          id: 'sch_' + Date.now(),
+          time: timeVal,
+          doseGrams: doseVal,
+          enabled: true,
+          lastTriggeredKey: '',
+        });
+
+        persistState();
+        renderScheduleList();
+        updateOperatingModeUI();
+        updateLiveDashboardDisplays();
+        showToast('Jadwal Ditambahkan', `Pakan otomatis pukul ${timeVal} WIB (${doseVal}g) siap.`, 'success');
+      };
+
+      window.toggleScheduleItem = function (schedId) {
+        const pond = getActivePond();
+        if (!pond) return;
+        const item = pond.schedules.find((s) => s.id === schedId);
+        if (!item) return;
+        item.enabled = !item.enabled;
+        persistState();
+        renderScheduleList();
+        updateOperatingModeUI();
+        updateLiveDashboardDisplays();
+      };
+
+      window.deleteScheduleItem = function (schedId) {
+        const pond = getActivePond();
+        if (!pond) return;
+        pond.schedules = pond.schedules.filter((s) => s.id !== schedId);
+        persistState();
+        renderScheduleList();
+        updateOperatingModeUI();
+        updateLiveDashboardDisplays();
+      };
+
+      window.simulateScheduleNow = function (schedId) {
+        const pond = getActivePond();
+        if (!pond) return;
+        const item = pond.schedules.find((s) => s.id === schedId);
+        if (!item) return;
+        dispenseFeed(item.doseGrams, `Simulasi Jadwal ${item.time}`);
+      };
+
+      // Periodic Interval Controls
+      window.updateIntervalConfigFromInputs = function () {
+        const pond = getActivePond();
+        if (!pond) return;
+
+        const val = Math.max(1, Number(document.getElementById('inputIntervalVal').value) || 1);
+        const unit = document.getElementById('selectIntervalUnit').value === 'minutes' ? 'minutes' : 'hours';
+        const doseGrams = Math.max(1, Number(document.getElementById('inputIntervalDose').value) || 10);
+
+        const totalSeconds = unit === 'hours' ? val * 3600 : val * 60;
+        pond.intervalConfig.value = val;
+        pond.intervalConfig.unit = unit;
+        pond.intervalConfig.doseGrams = doseGrams;
+        pond.intervalConfig.remainingSeconds = totalSeconds;
+
+        persistState();
+        updateIntervalCoverageStats();
+        updateOperatingModeUI();
+        updateIntervalCountdownDisplay(pond);
+      };
+
+      function updateIntervalCoverageStats() {
+        const pond = getActivePond();
+        if (!pond) return;
+
+        const cfg = pond.intervalConfig;
+        const intervalHours = cfg.unit === 'hours' ? cfg.value : cfg.value / 60;
+        const freqPerDay = 24 / Math.max(0.016, intervalHours);
+        const dailyGrams = freqPerDay * cfg.doseGrams;
+        const enduranceDays = dailyGrams > 0 ? pond.stockGrams / dailyGrams : 0;
+
+        document.getElementById('intervalFreqPerDay').textContent = `${freqPerDay % 1 === 0 ? freqPerDay : freqPerDay.toFixed(1)}x`;
+        document.getElementById('intervalDailyGrams').textContent = `${Math.round(dailyGrams)}g`;
+        document.getElementById('intervalStockDays').textContent =
+          enduranceDays >= 1 ? `${enduranceDays.toFixed(1)} Hari` : `${Math.round(enduranceDays * 24)} Jam`;
+      }
+
+      window.setSimSpeed = function (speed) {
+        const pond = getActivePond();
+        if (!pond) return;
+        pond.intervalConfig.simSpeed = [1, 10, 60].includes(speed) ? speed : 1;
+        persistState();
+        updateSimSpeedButtonsUI(pond.intervalConfig.simSpeed);
+      };
+
+      function updateSimSpeedButtonsUI(activeSpeed) {
+        document.querySelectorAll('.sim-speed-btn').forEach((btn) => {
+          const sp = Number(btn.getAttribute('data-speed'));
+          if (sp === activeSpeed) {
+            btn.className =
+              'sim-speed-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-cyan-500/30 text-cyan-200 border border-cyan-400/40';
+          } else {
+            btn.className =
+              'sim-speed-btn px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold liquid-pill text-slate-300';
+          }
+        });
+      }
+
+      window.triggerIntervalTestCycle = function () {
+        const pond = getActivePond();
+        if (!pond) return;
+        const uLabel = pond.intervalConfig.unit === 'hours' ? 'Jam' : 'Menit';
+        dispenseFeed(
+          pond.intervalConfig.doseGrams,
+          `Tes Siklus Interval (${pond.intervalConfig.value} ${uLabel})`
+        );
+      };
+
+      // Manual Feeding Controls
+      window.selectManualPreset = function (grams) {
+        const pond = getActivePond();
+        if (!pond) return;
+        pond.manualDoseGrams = grams;
+        document.getElementById('inputManualCustomDose').value = grams;
+        document.getElementById('btnManualDoseLabel').textContent = grams;
+        highlightManualPreset(grams);
+        updateOperatingModeUI();
+        persistState();
+      };
+
+      window.handleManualDoseInput = function (rawVal) {
+        const pond = getActivePond();
+        if (!pond) return;
+        const val = Math.max(1, Number(rawVal) || 1);
+        pond.manualDoseGrams = val;
+        document.getElementById('btnManualDoseLabel').textContent = val;
+        highlightManualPreset(val);
+        updateOperatingModeUI();
+        persistState();
+      };
+
+      function highlightManualPreset(val) {
+        document.querySelectorAll('.manual-preset-btn').forEach((btn) => {
+          const preset = Number(btn.getAttribute('data-preset'));
+          if (preset === val) {
+            btn.className =
+              'manual-preset-btn py-2.5 rounded-xl bg-cyan-500/25 border border-cyan-400/50 font-mono text-sm font-extrabold text-cyan-200 transition';
+          } else {
+            btn.className =
+              'manual-preset-btn py-2.5 rounded-xl liquid-pill hover:bg-white/10 font-mono text-sm font-bold text-slate-200 transition';
+          }
+        });
+      }
+
+      window.triggerManualFeed = function () {
+        const pond = getActivePond();
+        if (!pond) return;
+        dispenseFeed(pond.manualDoseGrams, `Manual IoT (${pond.manualDoseGrams}g)`);
+      };
+
+      // Refill & Alarm Controls
+      window.quickRefillStock = function (addGrams) {
+        const pond = getActivePond();
+        if (!pond) return;
+        const prev = pond.stockGrams;
+        pond.stockGrams = Math.min(pond.capacityGrams, pond.stockGrams + addGrams);
+        if (pond.stockGrams > 0) {
+          pond.alarmMuted = false;
+        }
+        persistState();
+        updateLiveDashboardDisplays();
+        updateIntervalCoverageStats();
+        showToast(
+          'Tangki Diisi Ulang',
+          `Stok pakan bertambah +${pond.stockGrams - prev}g (Total sekarang: ${pond.stockGrams}g).`,
+          'success'
+        );
+      };
+
+      window.refillTankFull = function () {
+        const pond = getActivePond();
+        if (!pond) return;
+        pond.stockGrams = pond.capacityGrams;
+        pond.alarmMuted = false;
+        persistState();
+        updateLiveDashboardDisplays();
+        updateIntervalCoverageStats();
+        showToast('Tangki Penuh 100%', `Stok tangki terisi penuh (${pond.capacityGrams}g).`, 'success');
+      };
+
+      window.muteStockAlarm = function () {
+        const pond = getActivePond();
+        if (!pond) return;
+        pond.alarmMuted = true;
+        persistState();
+        updateLiveDashboardDisplays();
+        showToast('Alarm Dibisukan', 'Suara alarm tangki kosong dimatikan.', 'info');
+      };
+
+      // Device Connection Simulation Toggle
+      window.toggleDeviceConnection = function () {
+        const pond = getActivePond();
+        if (!pond) return;
+        pond.isOnline = !pond.isOnline;
+        if (pond.isOnline) {
+          pond.lastSyncTimestamp = Date.now();
+          showToast('Perangkat Terhubung Kembali', 'ESP32 kembali Online dan menyinkronkan telemetri.', 'success');
+        } else {
+          showToast('Simulasi Putus Perangkat', 'ESP32 kini Offline. Perintah pakan ditahan sementara.', 'warning');
+        }
+        persistState();
+        updateLiveDashboardDisplays();
+      };
+
+      /* ========================================================================
+         12. AQUACULTURE FEED CALCULATOR (BIOMASS & FEEDING RATE)
+         ======================================================================== */
+      window.recalculateFeedBiomass = function (shouldPersist = true) {
+        const pond = getActivePond();
+        if (!pond) return;
+
+        const fishCount = Math.max(1, Number(document.getElementById('calcFishCount').value) || 1);
+        const avgWeight = Math.max(1, Number(document.getElementById('calcAvgWeight').value) || 1);
+        const feedRate = Math.max(0.1, Number(document.getElementById('calcFeedRate').value) || 0.1);
+
+        pond.calculator = {
+          fishCount,
+          avgWeightGrams: avgWeight,
+          feedRatePercent: feedRate,
+        };
+
+        const totalBiomassGrams = fishCount * avgWeight;
+        const totalBiomassKg = totalBiomassGrams / 1000;
+        const dailyFeedGrams = Math.round(totalBiomassGrams * (feedRate / 100));
+
+        document.getElementById('calcResultBiomass').textContent = totalBiomassKg.toFixed(2);
+        document.getElementById('calcResultDailyFeed').textContent = dailyFeedGrams;
+
+        if (shouldPersist) {
+          persistState();
+        }
+        return dailyFeedGrams;
+      };
+
+      window.applyCalculatorToAutoDose = function () {
+        const pond = getActivePond();
+        if (!pond) return;
+
+        const dailyNeedGrams = recalculateFeedBiomass(true) || 60;
+        pond.mode = 'auto';
+
+        if (pond.autoSubMode === 'schedule') {
+          const activeSchedules = pond.schedules.filter((s) => s.enabled);
+          if (activeSchedules.length === 0 && pond.schedules.length > 0) {
+            pond.schedules[0].enabled = true;
+            activeSchedules.push(pond.schedules[0]);
+          }
+          if (activeSchedules.length > 0) {
+            const perMeal = Math.max(1, Math.round(dailyNeedGrams / activeSchedules.length));
+            activeSchedules.forEach((s) => {
+              s.doseGrams = perMeal;
+            });
+            persistState();
+            renderScheduleList();
+            updateOperatingModeUI();
+            updateLiveDashboardDisplays();
+            showToast(
+              'Dosis Jadwal Diperbarui',
+              `Kebutuhan ${dailyNeedGrams}g/hari dibagi rata menjadi ${perMeal}g per jadwal (${activeSchedules.length}x sehari).`,
+              'success'
+            );
+          }
+        } else {
+          const cfg = pond.intervalConfig;
+          const intervalHours = cfg.unit === 'hours' ? cfg.value : cfg.value / 60;
+          const freqPerDay = Math.max(1, 24 / Math.max(0.016, intervalHours));
+          const perCycle = Math.max(1, Math.round(dailyNeedGrams / freqPerDay));
+
+          cfg.doseGrams = perCycle;
+          document.getElementById('inputIntervalDose').value = perCycle;
+
+          persistState();
+          updateIntervalCoverageStats();
+          updateOperatingModeUI();
+          showToast(
+            'Dosis Interval Diperbarui',
+            `Dosis per siklus diatur menjadi ${perCycle}g untuk memenuhi ~${dailyNeedGrams}g/hari.`,
+            'success'
+          );
+        }
+      };
+
+      /* ========================================================================
+         13. DAILY (7D) & WEEKLY (4W) CHARTS + TIMESTAMP LOG RENDERER
+         ======================================================================== */
+      window.setChartMode = function (mode) {
+        state.chartMode = mode === 'weekly' ? 'weekly' : 'daily';
+        persistState();
+        renderConsumptionChart();
+      };
+
+      function renderConsumptionChart() {
+        const pond = getActivePond();
+        const container = document.getElementById('consumptionChartBars');
+        const subTitle = document.getElementById('chartSubtitleText');
+        const totalEl = document.getElementById('chartPeriodTotal');
+        const btnDaily = document.getElementById('btnChartDaily');
+        const btnWeekly = document.getElementById('btnChartWeekly');
+
+        if (!pond || !container) return;
+
+        const isDaily = state.chartMode === 'daily';
+
+        btnDaily.className = isDaily
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500/25 text-cyan-200 border border-cyan-400/35 transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+        btnWeekly.className = !isDaily
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-cyan-500/25 text-cyan-200 border border-cyan-400/35 transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition';
+
+        const now = new Date();
+        let bars = [];
+
+        if (isDaily) {
+          subTitle.textContent = 'Total gram pakan diberikan per hari (7 hari terakhir)';
+          for (let i = 6; i >= 0; i--) {
+            const d = new Date(now.getTime() - i * 86400000);
+            const key = getDateKey(d);
+            const grams = Number(pond.dailyStats[key]) || 0;
+            bars.push({
+              label: i === 0 ? 'Hari Ini' : formatShortDateID(key),
+              grams,
+              highlight: i === 0,
+            });
+          }
+        } else {
+          subTitle.textContent = 'Akumulasi konsumsi mingguan (4 minggu terakhir)';
+          for (let w = 3; w >= 0; w--) {
+            let weekSum = 0;
+            for (let dayOffset = 0; dayOffset < 7; dayOffset++) {
+              const daysBack = w * 7 + dayOffset;
+              const d = new Date(now.getTime() - daysBack * 86400000);
+              const key = getDateKey(d);
+              weekSum += Number(pond.dailyStats[key]) || 0;
+            }
+            bars.push({
+              label: w === 0 ? 'Minggu Ini' : `${w} Mgg Lalu`,
+              grams: weekSum,
+              highlight: w === 0,
+            });
+          }
+        }
+
+        const maxVal = Math.max(10, ...bars.map((b) => b.grams));
+        const sumTotal = bars.reduce((acc, b) => acc + b.grams, 0);
+        totalEl.textContent = `${sumTotal} gram`;
+
+        container.innerHTML = bars
+          .map((b) => {
+            const heightPct = Math.max(6, Math.round((b.grams / maxVal) * 100));
+            const barGrad = b.highlight
+              ? 'from-cyan-400 to-emerald-400 shadow-[0_0_16px_rgba(34,211,238,0.45)]'
+              : 'from-cyan-600/80 to-sky-400/80';
+
+            return `
+              <div class="flex-1 h-full flex flex-col items-center justify-end group">
+                <span class="text-[11px] font-mono font-bold text-slate-200 mb-1.5 group-hover:text-cyan-300 transition">${b.grams}g</span>
+                <div class="w-full max-w-[44px] flex-1 flex items-end justify-center">
+                  <div class="w-full rounded-t-xl bg-gradient-to-t ${barGrad} transition-all duration-500" style="height: ${heightPct}%"></div>
+                </div>
+                <span class="text-[10px] sm:text-[11px] text-slate-400 mt-2 text-center line-clamp-1">${b.label}</span>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function renderFeedingHistoryList() {
+        const pond = getActivePond();
+        const container = document.getElementById('feedingHistoryList');
+        const countEl = document.getElementById('historyCountLabel');
+        if (!pond || !container) return;
+
+        countEl.textContent = `${pond.history.length} catatan`;
+
+        if (pond.history.length === 0) {
+          container.innerHTML = `
+            <div class="text-center py-10 text-xs text-slate-400">
+              <i class="fa-regular fa-folder-open text-2xl mb-2 block opacity-60"></i>
+              <span>Belum ada riwayat pemberian pakan tercatat.</span>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = pond.history
+          .slice(0, 30)
+          .map(
+            (item) => `
+            <div class="rounded-2xl bg-slate-950/55 border border-white/10 px-3.5 py-2.5 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white truncate">${escapeHtml(item.modeLabel)}</p>
+                <p class="text-[11px] font-mono text-slate-400 mt-0.5">${formatFullTimestampID(item.timestamp)}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-xl bg-emerald-500/15 border border-emerald-400/30 font-mono text-xs font-extrabold text-emerald-300 shrink-0">
+                +${item.amountGrams}g
+              </span>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      window.clearPondHistoryLog = function () {
+        const pond = getActivePond();
+        if (!pond) return;
+        pond.history = [];
+        persistState();
+        renderFeedingHistoryList();
+        showToast('Log Dibersihkan', 'Riwayat daftar catatan telah dikosongkan.', 'info');
+      };
+
+      /* ========================================================================
+         14. "CARA KERJA" NODE INSPECTOR & ADMIN SETTINGS MODAL ('Fann123')
+         ======================================================================== */
+      window.selectArchitectureNode = function (nodeKey) {
+        selectedArchNode = nodeKey;
+        const nodes = {
+          esp32: {
+            elId: 'archNodeEsp32',
+            title: 'Inspeksi Node: ESP32-WROOM-32 Edge Controller',
+            desc: 'Mikrokontroler dual-core 240 MHz membaca jarak permukaan pelet menggunakan sensor ultrasonik HC-SR04 setiap detik, menjaga akurasi waktu dengan modul RTC DS3231 meski internet terputus sementara, dan membuka katup servo MG996R sesuai kalibrasi gram per detik.',
+          },
+          cloud: {
+            elId: 'archNodeCloud',
+            title: 'Inspeksi Node: Cloud MQTT Broker & Telemetry Storage',
+            desc: 'Menerima paket telemetri JSON dari ESP32 via koneksi terenkripsi TLS, menyimpan riwayat konsumsi pakan harian/mingguan, memvalidasi pencegahan double-trigger jadwal, dan mengirimkan notifikasi status perangkat online/offline secara real-time.',
+          },
+          web: {
+            elId: 'archNodeWeb',
+            title: 'Inspeksi Node: AquaFeed Liquid Glass Web Dashboard',
+            desc: 'Antarmuka responsif multi-perangkat yang menyajikan visualisasi tangki silinder real-time, kendali manual & otomatis tanpa jeda, kalkulator biomassa perikanan, serta sistem alarm bertingkat 20%, 10%, dan 0%.',
+          },
+        };
+
+        ['archNodeEsp32', 'archNodeCloud', 'archNodeWeb'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          if (nodes[nodeKey] && nodes[nodeKey].elId === id) {
+            el.className =
+              'lg:col-span-3 cursor-pointer rounded-2xl p-5 bg-cyan-950/50 border-2 border-cyan-400 transition hover:scale-[1.01]';
+          } else {
+            el.className =
+              'lg:col-span-3 cursor-pointer rounded-2xl p-5 liquid-pill border border-white/15 hover:border-cyan-400/50 transition hover:scale-[1.01]';
+          }
+        });
+
+        const info = nodes[nodeKey];
+        if (info) {
+          document.getElementById('archInspectorTitle').textContent = info.title;
+          document.getElementById('archInspectorDesc').textContent = info.desc;
+        }
+      };
+
+      window.openAdminModal = function () {
+        const modal = document.getElementById('adminSettingsModal');
+        document.getElementById('adminAuthForm').classList.remove('hidden');
+        document.getElementById('adminConfigForm').classList.add('hidden');
+        const pwInput = document.getElementById('adminPasswordInput');
+        pwInput.value = '';
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        setTimeout(() => pwInput.focus(), 50);
+      };
+
+      window.closeAdminModal = function () {
+        const modal = document.getElementById('adminSettingsModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      window.verifyAdminPassword = function (e) {
+        e.preventDefault();
+        const pw = document.getElementById('adminPasswordInput').value;
+        if (pw === 'Fann123') {
+          document.getElementById('adminAuthForm').classList.add('hidden');
+          document.getElementById('adminConfigForm').classList.remove('hidden');
+
+          // Populate current settings
+          const s = state.settings;
+          document.getElementById('cfgSiteTitle').value = s.siteTitle;
+          document.getElementById('cfgSiteSubtitle').value = s.siteSubtitle;
+          document.getElementById('cfgHeroTitle').value = s.heroTitle;
+          document.getElementById('cfgHeroDesc').value = s.heroDesc;
+          document.getElementById('cfgFooterText').value = s.footerText;
+
+          const radio = document.querySelector(`input[name="cfgTheme"][value="${s.theme}"]`);
+          if (radio) radio.checked = true;
+        } else {
+          showToast('Akses Ditolak', 'Password Administrator salah.', 'error');
+        }
+      };
+
+      window.saveAdminSettings = function (e) {
+        e.preventDefault();
+        const selectedThemeEl = document.querySelector('input[name="cfgTheme"]:checked');
+        state.settings = {
+          siteTitle: document.getElementById('cfgSiteTitle').value.trim() || 'AquaFeed IoT',
+          siteSubtitle: document.getElementById('cfgSiteSubtitle').value.trim() || 'Sistem Kontrol Pakan Ikan Otomatis',
+          heroTitle: document.getElementById('cfgHeroTitle').value.trim(),
+          heroDesc: document.getElementById('cfgHeroDesc').value.trim(),
+          footerText: document.getElementById('cfgFooterText').value.trim(),
+          theme: selectedThemeEl ? selectedThemeEl.value : 'cyan',
+        };
+
+        persistState();
+        applyBrandingAndTheme();
+        closeAdminModal();
+        showToast('Pengaturan Disimpan', 'Tampilan & tema Liquid Glass berhasil diperbarui.', 'success');
+      };
+
+      /* ========================================================================
+         15. MASTER 1-SECOND TELEMETRY & AUTOMATION ENGINE (ISOLATED RENDER)
+         ======================================================================== */
+      function runOneSecondEngineTick() {
+        const pond = getActivePond();
+        if (!pond) return;
+
+        const now = new Date();
+        const nowMs = now.getTime();
+
+        if (pond.isOnline) {
+          // Periodic telemetry heartbeat every 3 seconds
+          if (Math.floor(nowMs / 1000) % 3 === 0) {
+            pond.lastSyncTimestamp = nowMs;
+            // Smooth realistic drift for water quality sensors & WiFi RSSI
+            pond.sensors.temp = Math.max(24.0, Math.min(33.0, Number((pond.sensors.temp + (Math.random() - 0.5) * 0.14).toFixed(2))));
+            pond.sensors.ph = Math.max(6.2, Math.min(8.8, Number((pond.sensors.ph + (Math.random() - 0.5) * 0.04).toFixed(2))));
+            pond.sensors.doLevel = Math.max(4.0, Math.min(9.5, Number((pond.sensors.doLevel + (Math.random() - 0.5) * 0.08).toFixed(2))));
+            pond.rssiDbm = Math.max(-78, Math.min(-45, pond.rssiDbm + Math.floor(Math.random() * 3) - 1));
+          }
+
+          // Audible alarm pulse every 4 seconds when stock is 0% and unmuted
+          if (pond.stockGrams <= 0 && !pond.alarmMuted && nowMs - lastAlarmBeepTime >= 4000) {
+            lastAlarmBeepTime = nowMs;
+            playAlarmPulse();
+          }
+
+          // AUTOMATION CHECK (Only when Mode === 'auto' and Online)
+          if (pond.mode === 'auto') {
+            if (pond.autoSubMode === 'schedule') {
+              // Clock-Based Schedule with strict 'YYYY-MM-DD_HH:MM' double-trigger prevention
+              const dateKey = getDateKey(now);
+              const hh = String(now.getHours()).padStart(2, '0');
+              const mm = String(now.getMinutes()).padStart(2, '0');
+              const currentHM = `${hh}:${mm}`;
+              const triggerLockKey = `${dateKey}_${currentHM}`;
+
+              pond.schedules.forEach((sched) => {
+                if (sched.enabled && sched.time === currentHM && sched.lastTriggeredKey !== triggerLockKey) {
+                  sched.lastTriggeredKey = triggerLockKey;
+                  dispenseFeed(sched.doseGrams, `Otomatis (Jadwal ${sched.time})`);
+                }
+              });
+            } else if (pond.autoSubMode === 'interval') {
+              // Periodic Interval Countdown respecting simulation speed (1x / 10x / 60x)
+              const speed = pond.intervalConfig.simSpeed || 1;
+              pond.intervalConfig.remainingSeconds -= speed;
+
+              if (pond.intervalConfig.remainingSeconds <= 0) {
+                const totalSec =
+                  pond.intervalConfig.unit === 'hours'
+                    ? pond.intervalConfig.value * 3600
+                    : pond.intervalConfig.value * 60;
+                pond.intervalConfig.remainingSeconds = totalSec;
+
+                const uLabel = pond.intervalConfig.unit === 'hours' ? 'Jam' : 'Menit';
+                dispenseFeed(
+                  pond.intervalConfig.doseGrams,
+                  `Otomatis (Interval ${pond.intervalConfig.value} ${uLabel})`
+                );
+              }
+            }
+          }
+        }
+
+        // Persist lightweight state silently & update ONLY live text/SVG nodes (never <input>!)
+        persistState();
+        updateLiveDashboardDisplays();
+      }
+
+      /* ========================================================================
+         16. INITIALIZE APPLICATION ON DOM READY
+         ======================================================================== */
+      window.addEventListener('DOMContentLoaded', () => {
+        applyBrandingAndTheme();
+        renderCurrentView();
+        setInterval(runOneSecondEngineTick, 1000);
+      });
+    })();
+  </script>
+</body>
+</html>
